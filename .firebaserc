@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-votearena"
+    "default": "demo-votearena",
+    "prod": "votearena-5962c"
   }
 }

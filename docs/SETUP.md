@@ -7,8 +7,8 @@ this — see the README quick start.
 
 1. In the [Firebase console](https://console.firebase.google.com) create a project (e.g. `votearena-prod`).
 2. Upgrade to the **Blaze** plan (Cloud Functions require it). Set a budget alert.
-3. `firebase login` then, in this repository: `firebase use --add` and choose the project
-   (alias `prod`). `.firebaserc` keeps `demo-votearena` as the default for local work.
+3. `firebase login`, then point the `prod` alias in `.firebaserc` at your project ID (it is set to
+   `votearena-5962c`; change it if you deploy elsewhere). `demo-votearena` stays the default for local work.
 
 ## 2. Authentication
 

@@ -23,7 +23,8 @@ const config = {
     apiKey: get('VA_FIREBASE_API_KEY') || (isDemo ? 'demo-api-key' : ''),
     authDomain: get('VA_FIREBASE_AUTH_DOMAIN') || `${projectId}.firebaseapp.com`,
     projectId,
-    storageBucket: get('VA_FIREBASE_STORAGE_BUCKET') || `${projectId}.appspot.com`,
+    // Projects created since late 2024 use <id>.firebasestorage.app, older ones <id>.appspot.com: never guess for a real project.
+    storageBucket: get('VA_FIREBASE_STORAGE_BUCKET') || (isDemo ? `${projectId}.appspot.com` : ''),
     messagingSenderId: get('VA_FIREBASE_MESSAGING_SENDER_ID'),
     appId: get('VA_FIREBASE_APP_ID') || (isDemo ? '1:000000000000:web:demo' : ''),
   },
@@ -33,7 +34,7 @@ const config = {
 };
 
 if (!isDemo) {
-  const missing = ['apiKey', 'authDomain', 'appId'].filter((k) => !config.firebase[k]);
+  const missing = ['apiKey', 'authDomain', 'storageBucket', 'appId'].filter((k) => !config.firebase[k]);
   if (missing.length) {
     console.error(`✖ Missing web config: ${missing.map((k) => `VA_FIREBASE_${k.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`).join(', ')}`);
     process.exit(1);
