@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// VoteArena — Cloud Storage security rules.
+//
+//  competitions/{competitionId}/branding/{file}      logos & banners   public read, scoped admins write
+//  contestants/{competitionId}/{contestantId}/{file}  photos            public read, scoped admins write
+//  receipts/{competitionId}/{submissionId}/{file}     payment receipts  private: uploaded once by the
+//                                                     anonymous session that created the submission,
+//                                                     read by admins who can review that competition
+//
+// Authorisation reads admins/{uid} from Firestore (cross-service rules) so it matches firestore.rules.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function adminDoc() {
+      return firestore.get(/databases/(default)/documents/admins/$(request.auth.uid));
+    }
+    function hasSecondFactor() {
+      return request.auth.token.get('firebase', {}).get('sign_in_second_factor', null) != null;
+    }
+    function isActiveAdmin() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/admins/$(request.auth.uid))
+        && adminDoc().data.status == 'ACTIVE'
+        && (adminDoc().data.mfaRequired != true || hasSecondFactor());
+    }
+    function canIn(permission, competitionId) {
+      return isActiveAdmin()
+        && permission in adminDoc().data.permissions
+        && (adminDoc().data.allCompetitions == true || competitionId in adminDoc().data.competitionIds);
+    }
+
+    function isImage(maxMb) {
+      return request.resource.size < maxMb * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+    function isReceipt() {
+      return request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+    }
+    // File names: letters, digits, dot, dash, underscore; bounded length; allowed extensions only.
+    function safeName(name, pattern) {
+      return name.size() <= 100 && name.matches('[A-Za-z0-9._-]+\\.(' + pattern + ')');
+    }
+
+    match /competitions/{competitionId}/branding/{fileName} {
+      allow read: if true;
+      allow create, update: if canIn('competitions.update', competitionId)
+                            && isImage(5) && safeName(fileName, 'jpg|jpeg|png|webp');
+      allow delete: if canIn('competitions.update', competitionId);
+    }
+
+    match /contestants/{competitionId}/{contestantId}/{fileName} {
+      allow read: if true;
+      allow create, update: if canIn('contestants.manage', competitionId)
+                            && isImage(5) && safeName(fileName, 'jpg|jpeg|png|webp');
+      allow delete: if canIn('contestants.manage', competitionId);
+    }
+
+    match /receipts/{competitionId}/{submissionId}/{fileName} {
+      function submission() {
+        return firestore.get(/databases/(default)/documents/voting_submissions/$(submissionId)).data;
+      }
+      allow read: if canIn('submissions.read', competitionId);
+      // One upload, never overwritten, only by the voter session that owns the submission, only
+      // while it is still awaiting payment confirmation, and only into the matching competition path.
+      allow create: if request.auth != null
+                    && resource == null
+                    && firestore.exists(/databases/(default)/documents/voting_submissions/$(submissionId))
+                    && submission().voterUid == request.auth.uid
+                    && submission().competitionId == competitionId
+                    && submission().status in ['AWAITING_PAYMENT', 'PENDING']
+                    && isReceipt()
+                    && safeName(fileName, 'jpg|jpeg|png|webp|pdf');
+      allow update, delete: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

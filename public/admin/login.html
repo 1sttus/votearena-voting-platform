@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administrator sign in · VoteArena</title>
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <a href="#main" class="visually-hidden-focusable">Skip to content</a>
+  <div class="va-auth">
+    <aside class="va-auth-aside" aria-hidden="true">
+      <a href="/" class="va-brand text-white position-relative" tabindex="-1"><span class="va-brand-mark"><i data-lucide="vote"></i></span><span>Vote<span class="accent">Arena</span></span></a>
+      <div class="position-relative">
+        <h1 class="mb-3">Run every competition <span class="va-gold-text">with confidence.</span></h1>
+        <p class="text-white-50 mb-4" style="max-width:30rem">The control room for competitions, contestants and verified votes.</p>
+        <div class="va-feature"><i data-lucide="shield-check"></i><div><strong class="text-white">Role-based access</strong><br>Every action is checked on the server and written to the audit log.</div></div>
+        <div class="va-feature"><i data-lucide="fingerprint"></i><div><strong class="text-white">Multi-factor protection</strong><br>Privileged roles sign in with an authenticator app.</div></div>
+        <div class="va-feature"><i data-lucide="badge-check"></i><div><strong class="text-white">Verified votes only</strong><br>Votes are credited only after a payment is approved.</div></div>
+      </div>
+      <p class="small text-white-50 position-relative mb-0">Every Vote Counts. Every Contestant Matters.</p>
+    </aside>
+
+    <main class="va-auth-main" id="main">
+      <div class="va-auth-card">
+        <a href="/" class="va-brand mb-4 d-lg-none"><span class="va-brand-mark"><i data-lucide="vote"></i></span><span>Vote<span class="accent">Arena</span></span></a>
+
+        <div id="va-alert" class="alert d-none" role="alert"></div>
+
+        <!-- Step 1: email + password -->
+        <section id="step-password">
+          <h2 class="h3 mb-1">Administrator sign in</h2>
+          <p class="text-muted mb-4">Use the email address your Super Administrator registered.</p>
+          <form id="login-form" novalidate>
+            <div class="mb-3">
+              <label class="form-label" for="email">Email address</label>
+              <input class="form-control" type="email" id="email" name="email" autocomplete="username" required maxlength="254">
+              <div class="invalid-feedback">Enter a valid email address.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label" for="password">Password</label>
+              <div class="input-group">
+                <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required>
+                <button class="btn btn-soft" type="button" id="toggle-password" aria-label="Show password" aria-pressed="false"><i data-lucide="eye"></i></button>
+                <div class="invalid-feedback">Enter your password.</div>
+              </div>
+            </div>
+            <div class="d-flex justify-content-end mb-4">
+              <button type="button" class="btn btn-link p-0 small fw-bold" id="forgot-link">Forgot password?</button>
+            </div>
+            <button class="btn btn-primary w-100 py-2" type="submit" id="login-submit"><i data-lucide="log-in"></i>Sign in</button>
+          </form>
+        </section>
+
+        <!-- Step 2: TOTP code -->
+        <section id="step-mfa" class="d-none">
+          <h2 class="h3 mb-1">Two-step verification</h2>
+          <p class="text-muted mb-4">Enter the 6-digit code from your authenticator app<span id="mfa-hint-name"></span>.</p>
+          <form id="mfa-form" novalidate>
+            <div class="mb-4">
+              <label class="form-label" for="mfa-code">Verification code</label>
+              <input class="form-control va-otp-input" id="mfa-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required>
+              <div class="invalid-feedback">Enter the 6-digit code.</div>
+            </div>
+            <button class="btn btn-primary w-100 py-2" type="submit" id="mfa-submit"><i data-lucide="shield-check"></i>Verify and continue</button>
+            <button class="btn btn-link w-100 mt-2" type="button" id="mfa-back"><i data-lucide="arrow-left"></i>Use a different account</button>
+          </form>
+        </section>
+
+        <!-- Password reset -->
+        <section id="step-reset" class="d-none">
+          <h2 class="h3 mb-1">Reset your password</h2>
+          <p class="text-muted mb-4">We’ll email a reset link if the address belongs to an account.</p>
+          <form id="reset-form" novalidate>
+            <div class="mb-4">
+              <label class="form-label" for="reset-email">Email address</label>
+              <input class="form-control" type="email" id="reset-email" name="email" autocomplete="username" required maxlength="254">
+              <div class="invalid-feedback">Enter a valid email address.</div>
+            </div>
+            <button class="btn btn-primary w-100 py-2" type="submit" id="reset-submit"><i data-lucide="mail"></i>Send reset link</button>
+            <button class="btn btn-link w-100 mt-2" type="button" id="reset-back"><i data-lucide="arrow-left"></i>Back to sign in</button>
+          </form>
+        </section>
+
+        <p class="small text-muted mt-5 mb-0"><i data-lucide="lock"></i> Restricted area. Sign-ins are logged.</p>
+      </div>
+    </main>
+  </div>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/pages/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+# VoteArena — Architecture
+
+> **Every Vote Counts. Every Contestant Matters.**
+
+This document is the authoritative design for VoteArena. It covers the architecture overview, the Firestore
+schema, the permission matrix, the backend function specifications and the milestone plan. Sections marked
+with a phase number describe work that is designed but not yet built; see the *Implementation status* table
+at the end.
+
+---
+
+## 1. Architecture overview
+
+```
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │                         Browser (HTML5 + Bootstrap 5 + ES modules)             │
+ │                                                                              │
+ │  Public site (/, /competitions, /competition/<slug>, ...)    Admin (/admin/*)  │
+ │   - reads public projections directly from Firestore          - Firebase Auth  │
+ │   - submits votes / checks status via callable functions        (email+pw,     │
+ │   - Anonymous Auth session for receipt uploads                  TOTP MFA)      │
+ │   - App Check (reCAPTCHA Enterprise)                           - reads scoped  │
+ │                                                                   data under   │
+ │                                                                   rules        │
+ │                                                                 - every write  │
+ │                                                                   is a callable│
+ └───────────────┬──────────────────────────────────────┬───────────────────────┘
+                 │ reads (rules-enforced)                │ httpsCallable (App Check +
+                 ▼                                       ▼  ID token)
+ ┌──────────────────────────┐            ┌─────────────────────────────────────────┐
+ │  Cloud Firestore          │◀──────────│  Cloud Functions v2 (Node.js 22)          │
+ │  firestore.rules:         │  Admin SDK │   - authorisation: admins/{uid} is the   │
+ │  - clients never write    │  (bypasses │     source of truth (role, permissions,  │
+ │    business data          │   rules)   │     competition scope, status, MFA)      │
+ │  - scoped admin reads     │            │   - validation, amount calculation       │
+ │  - public projections     │            │   - atomic transactions, idempotency     │
+ └──────────────────────────┘            │   - audit log in the same transaction    │
+ ┌──────────────────────────┐            │   - rate limiting (Firestore counters)   │
+ │  Cloud Storage            │◀──────────│   - scheduled jobs: closing, notification│
+ │  storage.rules:           │            │     retries, reconciliation              │
+ │  - images: scoped admins  │            └─────────────────────────────────────────┘
+ │  - receipts: owner of the │                         │
+ │    submission (anon uid)  │                         ▼
+ └──────────────────────────┘                 Email provider (SMTP / API) — Phase 5
+```
+
+### Key decisions
+
+| Decision | Reason |
+|---|---|
+| **All business writes go through Cloud Functions.** Firestore rules deny client writes to every business collection. | Role checks, amount calculation, idempotency and audit logging cannot be trusted to the browser. |
+| **`admins/{uid}` is the source of truth for authorisation**; custom claims (`role`) only mirror it for the UI. | Suspension and role changes take effect on the next request; the rules and the backend read the same document. |
+| **Effective permissions are computed once, by the backend, and stored on the admin document** (`permissions[]`). | Rules and functions evaluate the same list; the role matrix lives in one file (`functions/src/lib/roles.js`). |
+| **Canonical `contestants` are admin-only; the public reads `public_contestants`**, a projection written by functions. | Firestore rules cannot hide individual fields. When a competition's `resultVisibility` hides totals, the projection omits them. |
+| **Votes are a ledger** (`vote_records`), immutable; contestant totals are aggregates updated in the same transaction. Corrections are new `ADJUSTMENT`/`REVERSAL` entries. | Auditability, reconciliation, no silent overwrites. |
+| **Uniqueness via lock documents** in `unique_keys` (`contestantNumber:{competitionId}:{n}`, `bankRef:{normalised}`), created inside transactions. | Firestore has no unique constraints; a transactional `create` of a deterministic ID is atomic. |
+| **Server time only.** Voting windows are enforced with `Timestamp.now()` in functions; countdowns are cosmetic. | Clients control their clocks. |
+| **Voters use Anonymous Auth.** The anonymous UID is stamped on the submission and checked by Storage rules for receipt uploads. | Receipts can be uploaded directly to Storage without opening the bucket to the world. |
+| **`demo-votearena` project ID for local work.** | The Emulator Suite runs with no credentials and can never touch production. |
+
+### Repository layout
+
+```
+votearena/
+├── firebase.json, .firebaserc        Firebase project, hosting headers (CSP), emulator ports
+├── firestore.rules                   Firestore security rules (all collections, all phases)
+├── firestore.indexes.json            Composite indexes
+├── storage.rules                     Storage security rules
+├── .env.example                      Web-client configuration template (root)
+├── functions/
+│   ├── .env.example                  Backend configuration template
+│   ├── src/index.js                  Function exports
+│   ├── src/lib/                      roles, schema, validation, errors, auth guard,
+│   │                                 audit, rate limiter, admin service, settings
+│   ├── src/callable/                 HTTPS callable functions, one module per domain
+│   ├── scripts/                      bootstrap-super-admin.js, seed-emulator.js
+│   └── test/                         unit tests (node:test, no emulator needed)
+├── public/                           Firebase Hosting root (static site)
+│   ├── admin/                        admin pages
+│   └── assets/{css,js,vendor}        design system, ES modules, built vendor files
+├── scripts/                          build-vendor.mjs, generate-web-config.mjs
+├── tests/
+│   ├── rules/                        security-rules tests (Firestore + Storage emulators)
+│   ├── integration/                  callable-function tests (Auth + Firestore + Functions)
+│   └── e2e/                          Playwright browser tests (Hosting emulator)
+└── docs/                             this file, setup, deployment, admin, backup guides
+```
+
+---
+
+## 2. Firestore schema
+
+Conventions: IDs are Firestore auto-IDs unless stated. Timestamps are Firestore `Timestamp`s written with
+server time. Money is stored as **integers in the minor unit (kobo)** to avoid floating point errors and
+displayed as naira (`amountMinor / 100`). Every document that belongs to a competition carries a
+`competitionId` field (including `competitions` itself) so rules can scope queries.
+
+Legend — **W**: who writes. *fn* = Cloud Functions only.
+
+### `competitions/{competitionId}` — W: fn
+| Field | Type | Notes |
+|---|---|---|
+| competitionId | string | = document ID |
+| title | string | 3–120 chars |
+| slug | string | unique, `[a-z0-9-]`, lock `unique_keys/slug:{slug}` |
+| description | string | ≤ 5,000 chars |
+| logoUrl, bannerUrl | string \| null | Storage download URLs |
+| startDate, endDate | Timestamp | `endDate > startDate`; voting allowed in `[startDate, endDate)` |
+| gracePeriodHours | number | verification of pre-deadline payments allowed until `endDate + grace` |
+| status | enum | `DRAFT`, `SCHEDULED`, `ACTIVE`, `CLOSED`, `COMPLETED`, `ARCHIVED` |
+| isPublic | bool | published flag; public may read only when `true` |
+| pricePerVoteMinor | int | e.g. 10000 = ₦100 |
+| currency | string | `NGN` |
+| minVoteQuantity, maxVoteQuantity | int | per submission, `1 ≤ min ≤ max ≤ 100000` |
+| resultVisibility | enum | `LIVE_COUNTS`, `LIVE_LEADERBOARD`, `COUNTS_ONLY`, `HIDDEN` |
+| resultsPublished | bool | final results published by a super admin |
+| bankAccountId | string \| null | used when platform `bankAccountMode = PER_COMPETITION` |
+| allowPublicRegistration | bool | reserved for contestant self-registration |
+| categories | string[] | allowed contestant categories |
+| contestantCount | int | maintained by fn |
+| createdBy, createdAt, updatedAt | | |
+
+### `contestants/{contestantId}` — W: fn — admin-only read
+contestantId, competitionId, contestantNumber (int, unique per competition, lock
+`unique_keys/contestantNumber:{competitionId}:{n}`), fullName, slug (unique per competition), biography,
+photoUrl, category, socialLinks `{instagram, facebook, x, tiktok, website}`, status (`ACTIVE`, `INACTIVE`,
+`ARCHIVED`), approvedVoteTotal (int, aggregate of ledger), createdAt, updatedAt.
+Contestants with `approvedVoteTotal > 0` or any ledger entry are archived, never deleted.
+
+### `public_contestants/{contestantId}` — W: fn — public read when `isPublic`
+Projection of a contestant: competitionId, competitionSlug, contestantNumber, fullName, slug, biography,
+photoUrl, category, socialLinks, isPublic (competition published **and** contestant `ACTIVE`),
+`voteTotal` (present only when visibility is `LIVE_COUNTS`, `LIVE_LEADERBOARD` or `COUNTS_ONLY`),
+`rank` (present only for `LIVE_LEADERBOARD`), updatedAt.
+
+### `voting_submissions/{submissionId}` — W: fn
+| Field | Notes |
+|---|---|
+| paymentReference | unique, human-friendly, e.g. `VA-7K2M-9QXD`, lock `unique_keys/payRef:{ref}` |
+| competitionId, contestantId | |
+| competitionTitle, contestantName, contestantNumber | display snapshots |
+| voteQuantity | int, within competition min/max |
+| pricePerVoteMinor, amountMinor, currency | **computed server-side** at creation |
+| voter `{fullName, phone, email}` | private; never returned by public endpoints |
+| voterUid | anonymous Auth UID that created it (receipt upload ownership) |
+| lookupKeyHash | SHA-256 of reference + phone (secure status lookup) |
+| bankAccountSnapshot `{bankAccountId, bankName, accountName, accountNumber}` | frozen at creation |
+| bankTransactionReference, bankTransactionRefNormalized | submitted by voter |
+| receiptPath | Storage path or null |
+| status | `AWAITING_PAYMENT` → `PENDING` → `APPROVED` \| `REJECTED` \| `FLAGGED` \| `CANCELLED` |
+| rejectionReason, flagReason | |
+| reviewedBy, reviewedAt, approvedVoteRecordId | |
+| createdAt, submittedAt, updatedAt | `submittedAt` decides grace-period eligibility |
+
+### `transactions/{submissionId}` — W: fn
+Financial verification record, created on approval (keyed by submission ID ⇒ at most one per submission):
+competitionId, contestantId, submissionId, amountMinor, currency, bankTransactionReference(Normalized),
+bankAccountSnapshot, status (`CONFIRMED`, `REVERSED`), verifiedBy, verifiedAt, notes.
+
+### `vote_records/{voteRecordId}` — W: fn — immutable ledger
+voteRecordId, competitionId, contestantId, submissionId (null for adjustments), voteQuantity (signed int),
+actionType (`PAYMENT_APPROVAL`, `ADJUSTMENT`, `REVERSAL`), reason, approvedBy, createdAt.
+The approval ledger entry uses the deterministic ID `approval_{submissionId}` so a second approval cannot
+create a second entry, even outside the status check.
+
+### `bank_accounts/{bankAccountId}` — W: fn — super admin read
+bankName, accountName, accountNumber (10-digit NUBAN), status (`ACTIVE`, `INACTIVE`), scope (`PLATFORM`,
+`COMPETITION`), competitionId (when scope is `COMPETITION`), createdBy, createdAt, updatedAt.
+No banking credentials are ever stored.
+
+### `admins/{uid}` — W: fn
+uid, email, displayName, role (`SUPER_ADMIN`, `VERIFICATION_ADMIN`, `COMPETITION_MANAGER`),
+extraPermissions (subset of the grantable list), **permissions** (effective, computed), competitionIds
+(assigned scope, ≤ 30 for rules `in` queries), allCompetitions (bool, `true` for super admins),
+status (`ACTIVE`, `SUSPENDED`), mfaRequired (bool, computed from role + platform policy),
+createdBy, createdAt, updatedAt, lastLoginAt.
+
+### `audit_logs/{logId}` — W: fn — `audit.read`
+action (e.g. `admin.create`, `payment.approve`), actorUid, actorEmail, actorRole, targetType, targetId,
+competitionId (nullable), summary, changes `{before, after}` (sanitised, no secrets), metadata
+`{ipHash, userAgent}`, createdAt. Written in the same transaction as the change it records.
+
+### `notifications/{notificationId}` — W: fn (recipient may set `readAt`)
+type (`PAYMENT_SUBMITTED`, `PAYMENT_APPROVED`, ...), channel (`IN_APP`, `EMAIL`, later `SMS`, `WHATSAPP`),
+recipientUid (in-app) or recipientAddress (email/phone), competitionId, title, body, data, status
+(`PENDING`, `SENT`, `FAILED`, `DEAD`), attempts, nextAttemptAt, lastError, readAt, createdAt.
+
+### `platform_settings/{docId}` — W: fn
+- `public`: platformName, tagline, supportEmail, supportPhone, defaultCurrency — public read.
+- `global`: bankAccountMode (`PLATFORM` \| `PER_COMPETITION`), platformBankAccountId,
+  security `{mfaRequiredRoles[]}`, updatedBy, updatedAt — super admin read.
+
+### Internal (no client access)
+- `unique_keys/{key}` — uniqueness locks: `{ownerType, ownerId, createdAt}`.
+- `rate_limits/{hash}` — fixed-window counters: `{count, windowStart, expiresAt}` (TTL policy on `expiresAt`).
+- `competition_stats/{competitionId}` (Phase 4) — sharded counters for approved votes, revenue, pending.
+
+---
+
+## 3. Permission matrix
+
+Permissions are strings; a role grants a default set and a super admin may grant a *limited* set of extra
+permissions to non-super roles. Non-super admins act only within `competitionIds`.
+
+| Permission | Super Admin | Verification Admin | Competition Manager | Grantable extra |
+|---|:-:|:-:|:-:|:-:|
+| `competitions.read` | ✅ all | ✅ assigned | ✅ assigned | — |
+| `competitions.create` | ✅ | | | |
+| `competitions.update` (details, images) | ✅ | | ✅ assigned | |
+| `competitions.publish` (publish/unpublish/schedule/activate) | ✅ | | | |
+| `competitions.close` (close voting, complete) | ✅ | | | |
+| `competitions.archive` | ✅ | | | |
+| `contestants.read` | ✅ | ✅ assigned | ✅ assigned | ✅ |
+| `contestants.manage` (add/edit/photo/activate/deactivate/archive) | ✅ | | ✅ assigned | ✅ |
+| `submissions.read` (submissions, verification history) | ✅ | ✅ assigned | | ✅ |
+| `payments.verify` (approve, reject, flag) | ✅ | ✅ assigned | | ✅ |
+| `votes.adjust` | ✅ | | | |
+| `reports.competition` (analytics) | ✅ | | ✅ assigned | ✅ |
+| `reports.financial` | ✅ | | | ✅ |
+| `results.publish` | ✅ | | | |
+| `bank_accounts.read` / `bank_accounts.manage` | ✅ | | | |
+| `admins.manage` | ✅ | | | |
+| `settings.manage` | ✅ | | | |
+| `audit.read` | ✅ | | | |
+
+**Public visitor (no admin document):** read published competitions, `public_contestants`,
+`platform_settings/public`; call `votingCreateSubmission`, `votingSubmitPayment`, `votingLookupStatus`;
+upload a receipt for a submission created by their own anonymous session.
+
+Additional invariants enforced by the backend:
+- An admin cannot change their own role, permissions or status.
+- The last active super admin cannot be suspended or demoted.
+- Suspension revokes refresh tokens and clears custom claims immediately.
+- Roles in `platform_settings/global.security.mfaRequiredRoles` must present an ID token with
+  `firebase.sign_in_second_factor`; enforced by both functions and rules (`mfaRequired` on the admin doc).
+
+---
+
+## 4. Backend function specifications
+
+All callables are Firebase Functions v2 `onCall`, region from `FUNCTIONS_REGION`, App Check enforced in
+production (`ENFORCE_APP_CHECK=true`). Every callable returns plain JSON; errors are `HttpsError` with codes
+`unauthenticated`, `permission-denied`, `invalid-argument`, `not-found`, `already-exists`,
+`failed-precondition` (incl. `details.reason = "mfa-required"`), `resource-exhausted` (rate limit).
+
+### Phase 1 — implemented
+
+| Function | Caller | Input | Behaviour |
+|---|---|---|---|
+| `adminGetSelf` | signed-in user | `{recordLogin?: bool}` | Returns the caller's admin profile, effective permissions, scope and `mfaSatisfied`. Exempt from the MFA check so the UI can route to enrolment. `recordLogin` stamps `lastLoginAt` and writes `auth.login` audit (rate limited). |
+| `adminCreate` | `admins.manage` | `{email, displayName, role, competitionIds[], extraPermissions[]}` | Creates (or promotes an existing non-admin) Auth user, writes admin doc + claims + audit atomically, returns a one-time password-setup link. |
+| `adminUpdate` | `admins.manage` | `{uid, displayName?, role?, competitionIds?, extraPermissions?}` | Recomputes permissions/mfaRequired, syncs claims, audit. Blocks self-change and last-super-admin demotion. |
+| `adminSetStatus` | `admins.manage` | `{uid, status, reason}` | Suspend/reactivate. Suspension disables the Auth user, revokes tokens, clears claims. |
+| `adminGeneratePasswordLink` | `admins.manage` | `{uid}` | New password-setup/reset link for an admin; audited. |
+| `settingsUpdate` | `settings.manage` | `{public?: {...}, global?: {bankAccountMode, security: {mfaRequiredRoles}}}` | Whitelisted fields only; recomputes `mfaRequired` on all admins when the MFA policy changes; audit. |
+
+Bootstrap: `functions/scripts/bootstrap-super-admin.js` (Admin SDK, run by the operator) creates the first
+super admin and default settings. There is no HTTP endpoint that can create the first admin.
+
+### Phases 2–5 — specified
+
+| Function | Phase | Permission | Summary |
+|---|---|---|---|
+| `competitionCreate / Update` | 2 | `competitions.create` / `.update` | Validate fields, unique slug lock, dates. |
+| `competitionSetStatus` | 2 | `.publish`, `.close`, `.archive` | State machine `DRAFT→SCHEDULED→ACTIVE→CLOSED→COMPLETED→ARCHIVED`, publish/unpublish; refreshes projections. |
+| `contestantCreate / Update / SetStatus` | 2 | `contestants.manage` (scoped) | Unique number lock swap, projection write, archive instead of delete when votes exist. |
+| `votingCreateSubmission` | 3 | public (App Check, rate limit, CAPTCHA) | Server time window check, server amount, payment reference, bank snapshot. Returns bank details + reference. |
+| `votingSubmitPayment` | 3 | public, same anonymous UID | Bank reference, optional receipt path, status `PENDING`, notification to verifiers. |
+| `votingLookupStatus` | 3 | public | `{reference, phone}` → sanitised status; constant-time hash compare; rate limited. |
+| `paymentApprove` | 4 | `payments.verify` (scoped) | 16-step atomic transaction (status check, duplicate bank-ref lock, grace-period eligibility, ledger `approval_{id}`, aggregate increment, transaction doc, audit) — idempotent. |
+| `paymentReject / Flag` | 4 | `payments.verify` | Reason required; no votes; audit; notification. |
+| `voteAdjust` | 4 | `votes.adjust` | Signed ledger entry + aggregate update + audit; confirmation phrase required. |
+| `bankAccountCreate / Update` | 4 | `bank_accounts.manage` | NUBAN validation; snapshots on submissions unaffected. |
+| `resultsPublish` | 5 | `results.publish` | Requires zero unresolved pending (or explicit exclusion list) after grace period. |
+| `reportsExport` | 5 | `reports.*` | CSV/XLSX/PDF generation server-side. |
+| `scheduledCompetitionLifecycle` | 5 | scheduler (5 min) | Activates/closes competitions on server time; closing-soon notifications. |
+| `scheduledNotificationDispatch` | 5 | scheduler (1 min) | Retries `PENDING/FAILED` notifications with exponential backoff; marks `DEAD` after N attempts. |
+| `scheduledReconciliation` | 5 | scheduler (daily) | Sums ledger per contestant vs `approvedVoteTotal`; writes report + alerts on mismatch. |
+
+---
+
+## 5. Milestone plan
+
+| Phase | Scope | Exit criteria |
+|---|---|---|
+| **1** | Project init, Firebase config, auth (email/password + TOTP MFA), schema, admin role system, security rules, indexes, first tests | Rules tests, unit tests and function integration tests pass on the Emulator Suite; admin can log in and manage admins in the browser. |
+| 2 | Admin dashboard shell, competition CRUD, contestant CRUD, image upload + compression | CRUD + uniqueness tests; Storage upload tests. |
+| 3 | Public homepage, listing, competition & contestant pages, voting calculator, submission flow | Submission tests incl. server-side amount and time-window enforcement. |
+| 4 | Payment verification centre, ledger, aggregation, duplicate prevention, audit | Concurrency/idempotency tests (parallel approvals credit once). |
+| 5 | Leaderboards, reports/exports, analytics, notifications, closing system | Visibility-mode tests, lifecycle scheduler tests, reconciliation tests. |
+| 6 | Full test pass, security audit, performance, deployment docs | All critical tests green; deployment dry-run documented. |
+
+---
+
+## 6. Implementation status
+
+| Area | Status |
+|---|---|
+| Architecture, schema, permission matrix, API spec | Phase 1 — done (this document) |
+| Firebase project config, hosting headers, emulator config | Phase 1 — done |
+| Firestore rules (all collections), Storage rules, indexes | Phase 1 — done, tested |
+| Admin role system (backend) | Phase 1 — done, tested |
+| Admin login, MFA challenge/enrolment, admin management UI | Phase 1 — done; TOTP MFA cannot run on the Auth emulator (see `docs/SETUP.md`) |
+| Everything in phases 2–6 | Not started |

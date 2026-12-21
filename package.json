@@ -1,0 +1,32 @@
+{
+  "name": "votearena",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VoteArena — multi-competition management and digital voting platform. Every Vote Counts. Every Contestant Matters.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix functions install",
+    "build": "node scripts/build-vendor.mjs && node scripts/generate-web-config.mjs",
+    "build:vendor": "node scripts/build-vendor.mjs",
+    "build:config": "node scripts/generate-web-config.mjs",
+    "emulators": "npm run build && firebase emulators:start --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data",
+    "seed": "node functions/scripts/seed-emulator.js",
+    "test": "npm run test:unit && npm run test:emulator",
+    "test:unit": "npm --prefix functions test",
+    "test:emulator": "firebase emulators:exec --project demo-votearena --only auth,firestore,functions,storage \"node --test --test-concurrency=1 tests/rules/*.test.js tests/integration/*.test.js\"",
+    "test:e2e": "npm run build && firebase emulators:exec --project demo-votearena --only auth,firestore,functions,storage,hosting \"node --test --test-concurrency=1 tests/e2e/*.test.js\"",
+    "lint:rules": "firebase emulators:exec --project demo-votearena --only firestore,storage \"echo rules compiled\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "bootstrap": "^5.3.9",
+    "dotenv": "^17.2.0",
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.1",
+    "lucide": "^1.94.0",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Dashboard Overview · VoteArena Admin</title>
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <div id="va-boot" class="va-page-loading" role="status"><div class="text-center"><div class="spinner-border text-success" aria-hidden="true"></div><p class="mt-3 text-muted fw-semibold">Verifying your access…</p></div></div>
+  <div id="va-app" class="va-shell" hidden>
+    <main class="va-content" id="va-page">
+      <section class="mb-4">
+        <div class="va-card overflow-hidden">
+          <div class="va-card-body d-flex flex-column flex-md-row align-items-md-center gap-3" style="background:linear-gradient(120deg,#0b1630 0%,#12214a 60%,#1b2d5c 100%);color:#e2e8f0">
+            <div class="flex-grow-1">
+              <div class="va-badge va-badge-gold mb-2" id="ov-role"></div>
+              <h2 class="text-white h3 mb-1">Welcome back, <span id="ov-name"></span></h2>
+              <p class="mb-0 text-white-50" id="ov-scope"></p>
+            </div>
+            <div class="text-md-end small">
+              <div class="text-white-50">Last sign-in recorded</div>
+              <div class="fw-bold text-white" id="ov-last-login">—</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="row g-3 mb-4" id="ov-stats" aria-label="Administrator statistics" hidden></section>
+
+      <div class="row g-4">
+        <section class="col-xl-5">
+          <div class="va-card h-100">
+            <div class="va-card-header"><h2><i data-lucide="key-round"></i> Your permissions</h2></div>
+            <div class="va-card-body">
+              <p class="small text-muted">Granted by your role<span id="ov-extra-note"></span>. Every action is re-checked on the server.</p>
+              <div id="ov-perms"></div>
+              <hr>
+              <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <div><div class="fw-bold">Two-step verification</div><div class="small text-muted" id="ov-mfa-text"></div></div>
+                <a href="/admin/security" class="btn btn-soft btn-sm"><i data-lucide="shield-check"></i>Manage</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="col-xl-7" id="ov-audit-section" hidden>
+          <div class="va-card h-100">
+            <div class="va-card-header"><h2><i data-lucide="scroll-text"></i> Recent administrative activity</h2>
+              <button class="btn btn-soft btn-sm" id="ov-audit-refresh"><i data-lucide="refresh-cw"></i>Refresh</button></div>
+            <div id="ov-audit"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/pages/overview.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoteArena — Every Vote Counts. Every Contestant Matters.</title>
+  <meta name="description" content="VoteArena is a multi-competition digital voting platform with verified, transparent results.">
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <header class="va-public-nav">
+    <nav class="container d-flex align-items-center justify-content-between py-3" aria-label="Main">
+      <a href="/" class="va-brand text-white"><span class="va-brand-mark"><i data-lucide="vote"></i></span><span>Vote<span class="accent">Arena</span></span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="va-hero">
+      <div class="container position-relative">
+        <span class="va-badge va-badge-gold mb-3"><i data-lucide="sparkles"></i>Launching soon</span>
+        <h1 class="mb-4">Every Vote Counts.<br><span class="va-gold-text">Every Contestant Matters.</span></h1>
+        <p class="lead mb-5">Pageants, awards and talent shows run on one trusted platform. Every vote is backed by a verified payment and counted in a permanent ledger.</p>
+        <div class="row g-3" style="max-width:52rem">
+          <div class="col-md-4"><div class="d-flex gap-2 text-white-50"><i data-lucide="badge-check" class="text-warning mt-1"></i><div><strong class="text-white d-block">Verified votes</strong>Credited only after payment approval.</div></div></div>
+          <div class="col-md-4"><div class="d-flex gap-2 text-white-50"><i data-lucide="trophy" class="text-warning mt-1"></i><div><strong class="text-white d-block">Many competitions</strong>Each with its own rules and results.</div></div></div>
+          <div class="col-md-4"><div class="d-flex gap-2 text-white-50"><i data-lucide="shield-check" class="text-warning mt-1"></i><div><strong class="text-white d-block">Audited</strong>Every administrative action is logged.</div></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="va-public-footer py-4">
+    <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small">
+      <span>© <span id="year"></span> <span id="platform-name">VoteArena</span>. All rights reserved.</span>
+      <span id="support"></span>
+      <a href="/admin/login">Administrator sign in</a>
+    </div>
+  </footer>
+  <script type="module" src="/assets/js/pages/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Platform Settings · VoteArena Admin</title>
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <div id="va-boot" class="va-page-loading" role="status"><div class="text-center"><div class="spinner-border text-success" aria-hidden="true"></div><p class="mt-3 text-muted fw-semibold">Verifying your access…</p></div></div>
+  <div id="va-app" class="va-shell" hidden>
+    <main class="va-content" id="va-page">
+      <form id="set-form" novalidate>
+        <div class="row g-4">
+          <section class="col-lg-6">
+            <div class="va-card h-100">
+              <div class="va-card-header"><h2><i data-lucide="building-2"></i> Public profile</h2></div>
+              <div class="va-card-body" id="set-public">
+                <div class="mb-3"><label class="form-label" for="s-name">Platform name</label>
+                  <input class="form-control" id="s-name" name="platformName" required minlength="2" maxlength="60">
+                  <div class="invalid-feedback">2–60 characters.</div></div>
+                <div class="mb-3"><label class="form-label" for="s-tagline">Tagline</label>
+                  <input class="form-control" id="s-tagline" name="tagline" maxlength="120"></div>
+                <div class="mb-3"><label class="form-label" for="s-email">Support email</label>
+                  <input class="form-control" id="s-email" name="supportEmail" type="email" maxlength="254">
+                  <div class="invalid-feedback">Enter a valid email address.</div></div>
+                <div class="mb-0"><label class="form-label" for="s-phone">Support phone</label>
+                  <input class="form-control" id="s-phone" name="supportPhone" inputmode="tel" maxlength="20" placeholder="0803 123 4567">
+                  <div class="form-text">Nigerian mobile number. Shown in the public footer.</div></div>
+              </div>
+            </div>
+          </section>
+          <section class="col-lg-6">
+            <div class="va-card mb-4">
+              <div class="va-card-header"><h2><i data-lucide="shield-check"></i> Security policy</h2></div>
+              <div class="va-card-body">
+                <fieldset><legend class="form-label">Require two-step verification for</legend>
+                  <div id="s-mfa-roles"></div>
+                  <div class="form-text">Requires Firebase Identity Platform with TOTP MFA enabled. Admins in these roles must enrol before they can use the dashboard.</div>
+                </fieldset>
+              </div>
+            </div>
+            <div class="va-card">
+              <div class="va-card-header"><h2><i data-lucide="building-2"></i> Bank account mode</h2></div>
+              <div class="va-card-body">
+                <div class="form-check mb-2"><input class="form-check-input" type="radio" name="bankAccountMode" id="s-bank-platform" value="PLATFORM">
+                  <label class="form-check-label" for="s-bank-platform"><strong>One central account</strong> for the whole platform</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="bankAccountMode" id="s-bank-per" value="PER_COMPETITION">
+                  <label class="form-check-label" for="s-bank-per"><strong>A separate account per competition</strong></label></div>
+                <div class="form-text">Bank accounts themselves are added on the Bank Accounts page (Phase 4). Existing submissions keep a snapshot of the account they were shown.</div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <button type="button" class="btn btn-soft" id="set-reset"><i data-lucide="rotate-ccw"></i>Discard changes</button>
+          <button type="submit" class="btn btn-primary" id="set-submit"><i data-lucide="save"></i>Save settings</button>
+        </div>
+      </form>
+    </main>
+  </div>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/pages/settings.js"></script>
+</body>
+</html>

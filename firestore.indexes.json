@@ -1,0 +1,81 @@
+{
+  "indexes": [
+    { "collectionGroup": "competitions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "isPublic", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "startDate", "order": "ASCENDING" } ] },
+    { "collectionGroup": "competitions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "isPublic", "order": "ASCENDING" }, { "fieldPath": "endDate", "order": "DESCENDING" } ] },
+    { "collectionGroup": "competitions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "competitions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "endDate", "order": "ASCENDING" } ] },
+
+    { "collectionGroup": "contestants", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "contestantNumber", "order": "ASCENDING" } ] },
+    { "collectionGroup": "contestants", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "approvedVoteTotal", "order": "DESCENDING" } ] },
+    { "collectionGroup": "contestants", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "contestantNumber", "order": "ASCENDING" } ] },
+
+    { "collectionGroup": "public_contestants", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "isPublic", "order": "ASCENDING" }, { "fieldPath": "contestantNumber", "order": "ASCENDING" } ] },
+    { "collectionGroup": "public_contestants", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "isPublic", "order": "ASCENDING" }, { "fieldPath": "voteTotal", "order": "DESCENDING" } ] },
+
+    { "collectionGroup": "voting_submissions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "voting_submissions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "voting_submissions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "voting_submissions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "submittedAt", "order": "ASCENDING" } ] },
+
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "verifiedAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "transactions", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "verifiedAt", "order": "DESCENDING" } ] },
+
+    { "collectionGroup": "vote_records", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "vote_records", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "contestantId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "vote_records", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "actionType", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "role", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" } ] },
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "role", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "role", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "role", "order": "ASCENDING" }, { "fieldPath": "email", "order": "ASCENDING" } ] },
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "email", "order": "ASCENDING" } ] },
+    { "collectionGroup": "admins", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "role", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "email", "order": "ASCENDING" } ] },
+
+    { "collectionGroup": "audit_logs", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "actorUid", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "audit_logs", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "targetType", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "audit_logs", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "competitionId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "audit_logs", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "action", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+
+    { "collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "recipientUid", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "notifications", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "nextAttemptAt", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "rate_limits", "fieldPath": "expiresAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "audit_logs", "fieldPath": "changes", "indexes": [] },
+    { "collectionGroup": "competitions", "fieldPath": "description", "indexes": [] },
+    { "collectionGroup": "contestants", "fieldPath": "biography", "indexes": [] },
+    { "collectionGroup": "public_contestants", "fieldPath": "biography", "indexes": [] }
+  ]
+}

@@ -1,0 +1,138 @@
+rules_version = '2';
+
+// VoteArena — Firestore security rules.
+//
+// Model:
+//  * Clients NEVER write business data. Every create/update/delete of competitions, contestants,
+//    submissions, transactions, ledger entries, bank accounts, admins, settings and audit logs goes
+//    through Cloud Functions (Admin SDK), which enforce validation, idempotency and audit logging.
+//  * admins/{uid} is the authorisation source of truth. `permissions` is computed by the backend
+//    from the role matrix (functions/src/lib/roles.js); `competitionIds` / `allCompetitions` scope it.
+//  * Admin reads are scoped by competition. Scoped list queries must filter on `competitionId`
+//    (== or `in`) so the rules engine can prove every result is in scope.
+//  * The public reads only published competitions, the public contestant projection and the public
+//    settings document. Voter data is never publicly readable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function adminPath() {
+      return /databases/$(database)/documents/admins/$(request.auth.uid);
+    }
+    function adminData() {
+      return get(adminPath()).data;
+    }
+    function hasSecondFactor() {
+      return request.auth.token.get('firebase', {}).get('sign_in_second_factor', null) != null;
+    }
+    function isActiveAdmin() {
+      return signedIn()
+        && exists(adminPath())
+        && adminData().status == 'ACTIVE'
+        && (adminData().mfaRequired != true || hasSecondFactor());
+    }
+    function can(permission) {
+      return isActiveAdmin() && permission in adminData().permissions;
+    }
+    function inScope(competitionId) {
+      return adminData().allCompetitions == true || competitionId in adminData().competitionIds;
+    }
+    function canIn(permission, competitionId) {
+      return can(permission) && inScope(competitionId);
+    }
+
+    // ---------- public catalogue ----------
+    match /competitions/{competitionId} {
+      allow get, list: if resource.data.isPublic == true
+                       || canIn('competitions.read', resource.data.competitionId);
+      allow write: if false;
+    }
+
+    // Public projection of contestants (vote totals only present when the visibility mode allows).
+    match /public_contestants/{contestantId} {
+      allow get, list: if resource.data.isPublic == true
+                       || canIn('competitions.read', resource.data.competitionId);
+      allow write: if false;
+    }
+
+    match /platform_settings/public {
+      allow get: if true;
+      allow write: if false;
+    }
+    match /platform_settings/{docId} {
+      allow get: if docId != 'public' && can('settings.manage');
+      allow list, write: if false;
+    }
+
+    // ---------- admin-only business data ----------
+    match /contestants/{contestantId} {
+      allow get, list: if canIn('competitions.read', resource.data.competitionId);
+      allow write: if false;
+    }
+
+    match /voting_submissions/{submissionId} {
+      allow get, list: if canIn('submissions.read', resource.data.competitionId);
+      allow write: if false;
+    }
+
+    match /transactions/{transactionId} {
+      allow get, list: if canIn('payments.verify', resource.data.competitionId)
+                       || canIn('reports.financial', resource.data.competitionId);
+      allow write: if false;
+    }
+
+    match /vote_records/{voteRecordId} {
+      allow get, list: if canIn('payments.verify', resource.data.competitionId)
+                       || canIn('reports.competition', resource.data.competitionId);
+      allow write: if false; // immutable ledger, written by functions only
+    }
+
+    match /competition_stats/{competitionId} {
+      allow get, list: if canIn('competitions.read', resource.data.competitionId);
+      allow write: if false;
+    }
+
+    match /bank_accounts/{bankAccountId} {
+      allow get, list: if can('bank_accounts.read');
+      allow write: if false;
+    }
+
+    match /admins/{uid} {
+      // Anyone may read their own record (the UI needs it to explain a suspension or MFA requirement).
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow get, list: if can('admins.manage');
+      allow write: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if can('audit.read');
+      allow write: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if isActiveAdmin() && resource.data.recipientUid == request.auth.uid;
+      // The recipient may only mark a notification as read.
+      allow update: if isActiveAdmin()
+                    && resource.data.recipientUid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+                    && request.resource.data.readAt == request.time;
+      allow create, delete: if false;
+    }
+
+    // ---------- internal ----------
+    match /unique_keys/{key} {
+      allow read, write: if false;
+    }
+    match /rate_limits/{key} {
+      allow read, write: if false;
+    }
+
+    // Default deny for anything not listed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
