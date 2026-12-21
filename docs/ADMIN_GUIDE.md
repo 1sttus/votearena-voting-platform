@@ -110,9 +110,61 @@ them. They cannot create, publish or close competitions or assign bank accounts.
 
 **Voting Submissions** lists every vote request with its payment reference, voter, contestant, votes,
 amount and status. The list can be filtered by competition and status. **View** shows the full
-record, including the bank transaction reference and the uploaded receipt. Approving and rejecting
-payments arrives with the Payment Verification Centre (Phase 4). Until then, submissions stay
-*Pending verification* and no votes are credited.
+record, including the bank transaction reference and the uploaded receipt. Votes are never credited
+from this screen. Pending payments link to the Payment Verification Centre.
+
+Vote requests that receive no payment proof before their deadline (48 hours, or the end of the grace
+period) are marked **Expired** automatically.
+
+## Payment Verification Centre (Verification Administrators and Super Administrators)
+
+**Payment Verification** shows the queue of submitted payment proofs, **oldest first**, for the
+competitions you are assigned. Switch between **Pending** and **Flagged**.
+
+1. Open your bank statement (internet banking, statement export or bank alert) for the account shown.
+   VoteArena never connects to your bank and never asks for banking passwords.
+2. **Review** a payment. Compare the amount, the bank transaction reference, the payer name and the
+   receipt with the statement.
+3. Tick the three checks, optionally add a note for the audit trail (e.g. the statement line), then
+   **Approve & credit N votes**. Votes are added to the contestant immediately, and the public
+   leaderboard updates.
+4. If the transfer is not on the statement, **Reject** it with a reason. The voter sees the reason
+   when they check their status. A rejected claim does not block the bank reference, so a genuine payer
+   can still submit it.
+5. If you are unsure (wrong amount, a name mismatch, waiting for the bank), **Flag** it with an
+   internal note. Flagged payments leave the main queue, and voters still see “pending”. **Return to
+   queue** puts them back.
+
+The server enforces the safeguards, whatever the screen shows:
+
+- The amount you confirm must equal the server-calculated amount. Approval is refused if the
+  submission changed while you were looking at it.
+- **A bank transaction reference can credit votes only once, ever.** A second claim on the same
+  transfer is refused.
+- Approving twice (a double click, a slow connection, two verifiers at once) credits the votes once.
+  The second attempt reports that it was already approved.
+- A payment cannot be approved after the competition is *Completed* or *Archived*, or if its proof
+  arrived after the grace period.
+- Every decision is recorded in the audit log with your account.
+
+## Reversals, adjustments and reconciliation (Super Administrators)
+
+These need the `votes.adjust` permission, which only Super Administrators have by default. Results
+are locked once a competition is **Completed**.
+
+- **Reverse a payment** (for example, the bank recalled the transfer): open the approved submission in
+  **Voting Submissions** → **Reverse payment**, give a reason and type `REVERSE <payment reference>`.
+  The votes are removed and the transaction is marked reversed. The original approval stays in the
+  vote ledger next to a new negative entry, and the bank reference can never be used again.
+- **Adjust votes** (documented corrections only, e.g. an offline payment the board approved):
+  **Contestants** → the ± button → add or remove a number of votes, give a reason and type `ADJUST`.
+  A total cannot go below zero. Pressing the button twice applies the adjustment once.
+- **Vote history** (the clock button, also available to verifiers) lists every ledger entry for a
+  contestant: approvals, reversals and adjustments, with who made them and why.
+- **Reconcile votes** (needs `reports.competition`) checks that the ledger adds up to every stored
+  total and to the competition statistics. The same check runs automatically every night. A mismatch
+  is logged and audited. Treat the ledger as correct and contact the platform owner before
+  adjusting anything.
 
 ## Recovering access
 

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Payment Verification · VoteArena Admin</title>
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <div id="va-boot" class="va-page-loading" role="status"><div class="text-center"><div class="spinner-border text-success" aria-hidden="true"></div><p class="mt-3 text-muted fw-semibold">Verifying your access…</p></div></div>
+  <div id="va-app" class="va-shell" hidden>
+    <main class="va-content" id="va-page">
+      <div class="va-card">
+        <div class="va-card-header">
+          <div><h2>Payment verification</h2><p class="small text-muted mb-0">Check each transfer against the bank statement, then approve or reject it. Votes are credited only on approval, exactly once per bank transfer.</p></div>
+          <button type="button" class="btn btn-soft" id="pv-refresh"><i data-lucide="refresh-cw"></i>Refresh</button>
+        </div>
+        <div class="va-card-body border-bottom">
+          <form class="row g-2 align-items-end" id="pv-filters" role="search">
+            <div class="col-md-6"><label class="form-label" for="pv-comp">Competition</label><select class="form-select" id="pv-comp"></select></div>
+            <div class="col-md-6">
+              <span class="form-label d-block" id="pv-queue-label">Queue</span>
+              <div class="btn-group w-100" role="group" aria-labelledby="pv-queue-label">
+                <input type="radio" class="btn-check" name="pv-queue" id="pv-q-pending" value="PENDING" checked>
+                <label class="btn btn-soft" for="pv-q-pending">Pending <span class="va-badge va-badge-gold ms-1" id="pv-n-pending">–</span></label>
+                <input type="radio" class="btn-check" name="pv-queue" id="pv-q-flagged" value="FLAGGED">
+                <label class="btn btn-soft" for="pv-q-flagged">Flagged <span class="va-badge va-badge-danger ms-1" id="pv-n-flagged">–</span></label>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table va-table" aria-describedby="pv-count">
+            <thead><tr><th scope="col">Reference</th><th scope="col" class="d-none d-md-table-cell">Contestant</th><th scope="col" class="text-end">Votes</th><th scope="col" class="text-end">Amount</th><th scope="col" class="d-none d-lg-table-cell">Bank transaction ref.</th><th scope="col" class="d-none d-sm-table-cell">Waiting</th><th scope="col" class="text-end"><span class="visually-hidden">Review</span></th></tr></thead>
+            <tbody id="pv-rows"></tbody>
+          </table>
+        </div>
+        <div id="pv-state"></div>
+        <div class="va-card-body d-flex justify-content-between align-items-center border-top">
+          <span class="small text-muted" id="pv-count"></span>
+          <div class="btn-group">
+            <button class="btn btn-soft btn-sm" id="pv-prev" disabled><i data-lucide="chevron-left"></i>Previous</button>
+            <button class="btn btn-soft btn-sm" id="pv-next" disabled>Next<i data-lucide="chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/pages/payments.js"></script>
+</body>
+</html>

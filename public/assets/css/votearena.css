@@ -100,6 +100,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6, .va-display { letter-spacing: 
 .va-card { background: #fff; border: 1px solid var(--va-border); border-radius: var(--va-radius); box-shadow: var(--va-shadow-sm); }
 .va-card-body { padding: 1.35rem 1.5rem; }
 .va-card-header { padding: 1.1rem 1.5rem; border-bottom: 1px solid var(--va-border); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.va-card-header > div:first-child { flex: 1 1 18rem; min-width: 0; }
 .va-card-header h2, .va-card-header h3 { font-size: 1.05rem; margin: 0; }
 .va-stat { position: relative; overflow: hidden; transition: transform .2s var(--va-ease), box-shadow .2s var(--va-ease); }
 .va-stat:hover { transform: translateY(-2px); box-shadow: var(--va-shadow); }

@@ -147,21 +147,31 @@ photoUrl, category, socialLinks, isPublic (competition published **and** contest
 | bankAccountSnapshot `{bankAccountId, bankName, accountName, accountNumber}` | frozen at creation |
 | bankTransactionReference, bankTransactionRefNormalized | submitted by voter |
 | receiptPath | Storage path or null |
-| status | `AWAITING_PAYMENT` → `PENDING` → `APPROVED` \| `REJECTED` \| `FLAGGED` \| `CANCELLED` |
-| rejectionReason, flagReason | |
-| reviewedBy, reviewedAt, approvedVoteRecordId | |
+| status | `AWAITING_PAYMENT` → `PENDING` ⇄ `FLAGGED` → `APPROVED` \| `REJECTED`; `APPROVED` → `REVERSED`; `AWAITING_PAYMENT` → `EXPIRED` (deadline passed) |
+| rejectionReason, flagReason, flaggedBy, flaggedAt | |
+| reviewedBy, reviewedAt, reviewNote, verifiedAmountMinor, voteRecordId | set on approval/rejection |
+| reversalReason, reversedBy, reversedAt, reversalRecordId | set on reversal |
 | createdAt, submittedAt, updatedAt | `submittedAt` decides grace-period eligibility |
 
 ### `transactions/{submissionId}` — W: fn
-Financial verification record, created on approval (keyed by submission ID ⇒ at most one per submission):
-competitionId, contestantId, submissionId, amountMinor, currency, bankTransactionReference(Normalized),
-bankAccountSnapshot, status (`CONFIRMED`, `REVERSED`), verifiedBy, verifiedAt, notes.
+Financial verification record, created on approval with `tx.create` (keyed by submission ID ⇒ at most one
+per submission): transactionId, competitionId, contestantId, submissionId, paymentReference, voteQuantity,
+amountMinor, currency, bankTransactionReference(Normalized), bankAccountSnapshot, status (`CONFIRMED`,
+`REVERSED`), verifiedBy, verifiedByEmail, verifiedAt, voteRecordId, reversedAt, reversedBy, reversalReason.
+Revenue = sum of `amountMinor` where `status == CONFIRMED`.
 
 ### `vote_records/{voteRecordId}` — W: fn — immutable ledger
-voteRecordId, competitionId, contestantId, submissionId (null for adjustments), voteQuantity (signed int),
-actionType (`PAYMENT_APPROVAL`, `ADJUSTMENT`, `REVERSAL`), reason, approvedBy, createdAt.
-The approval ledger entry uses the deterministic ID `approval_{submissionId}` so a second approval cannot
-create a second entry, even outside the status check.
+voteRecordId, actionType (`PAYMENT_APPROVAL`, `ADJUSTMENT`, `REVERSAL`), competitionId, contestantId,
+submissionId and paymentReference (null for adjustments), **votes** (signed int), amountMinor (signed),
+contestantTotalBefore, contestantTotalAfter, reason, actorUid, actorEmail, actorRole, ipHash, createdAt.
+
+Entries are only ever created (`tx.create`), never updated or deleted, and always with a deterministic ID,
+so a retried or concurrent request cannot create a second entry:
+`approval_{submissionId}`, `reversal_{submissionId}`, `adjust_{requestId}` (the client generates one
+request ID per adjustment dialog). A reversal never edits the approval entry; it adds a negative one.
+
+**Invariant**, checked by `voteReconcile` and the daily `voteLedgerReconciliation` job:
+for every contestant `approvedVoteTotal == Σ votes`, and `competition_stats.totalVotes == Σ votes` for the competition.
 
 ### `bank_accounts/{bankAccountId}` — W: fn — super admin read
 bankName, accountName, accountNumber (10-digit NUBAN), status (`ACTIVE`, `INACTIVE`), scope (`PLATFORM`,
@@ -193,7 +203,13 @@ recipientUid (in-app) or recipientAddress (email/phone), competitionId, title, b
 ### Internal (no client access)
 - `unique_keys/{key}` — uniqueness locks: `{ownerType, ownerId, createdAt}`.
 - `rate_limits/{hash}` — fixed-window counters: `{count, windowStart, expiresAt}` (TTL policy on `expiresAt`).
-- `competition_stats/{competitionId}` (Phase 4) — sharded counters for approved votes, revenue, pending.
+- `unique_keys/approvedBankRef:{normalised}` — permanent lock created on approval and never released: one
+  bank transfer can credit votes at most once, even if the submit-time `bankRef:` lock were lost or re-pointed.
+- `competition_stats/{competitionId}` — aggregates updated in the same transaction as each ledger entry:
+  totalVotes, paymentVotes, adjustmentVotes, adjustments, approvedAmountMinor, approvedSubmissions,
+  rejectedSubmissions, reversedSubmissions, reversedVotes, updatedAt. Readable by admins with
+  `competitions.read` in scope. (A single document handles roughly one write per second per competition;
+  manual verification is far below that. Shard it if automated approval is ever added.)
 
 ---
 
@@ -274,18 +290,32 @@ super admin and default settings. There is no HTTP endpoint that can create the 
 | `votingLookupStatus` | public (20/uid, 30/IP) | `{reference, phone}` | Salted-hash, constant-time compare; generic not-found on mismatch. Never returns voter details; bank details only while awaiting payment; `FLAGGED` is shown as `PENDING`. |
 | `competitionLifecycleSweep` | scheduler (every 5 min) | — | Moves `SCHEDULED→ACTIVE→CLOSED` on server time and writes audit. Voting checks never depend on this: they recompute the phase from the dates. |
 
-### Phases 4–5 — specified
+### Phase 4 — implemented
+
+All of these run one Firestore transaction (`runTx`: the SDK's retries plus up to 6 more with jittered
+back-off on contention, which is safe because every operation is idempotent). Exhausted retries return
+`aborted` and the client may retry. Every success writes an audit entry in the same transaction.
+
+| Function | Permission | Input | Behaviour |
+|---|---|---|---|
+| `paymentApprove` | `payments.verify` (scoped, MFA per policy) | `{submissionId, expectedAmountMinor, note?}` | Reads the submission, competition, contestant, ledger entry, both bank-reference locks and stats, then checks: already `APPROVED` with a ledger entry → returns `{alreadyApproved: true}` and writes nothing. Otherwise requires `PENDING`/`FLAGGED`; `expectedAmountMinor` (what the verifier confirmed) **equal to the stored server-computed amount**; stored amount = quantity × price; competition not `COMPLETED`/`ARCHIVED`; proof submitted before the grace period ended; contestant in this competition and not archived; the `bankRef:` lock owned by this submission; no `approvedBankRef:` lock owned by another. Then creates the `approval_{id}` ledger entry, increments the contestant total and `competition_stats`, creates the `approvedBankRef:` lock and the `transactions` doc, and marks the submission `APPROVED`. Afterwards it refreshes the public projection (the whole leaderboard when ranks are shown). |
+| `paymentReject` | `payments.verify` (scoped) | `{submissionId, reason (≥5)}` | `PENDING`/`FLAGGED` → `REJECTED`; the reason is shown to the voter. Repeating it is a no-op. The bank reference is released for a genuine retry. |
+| `paymentFlag` | `payments.verify` (scoped) | `{submissionId, reason, flagged = true}` | `PENDING ⇄ FLAGGED` with an internal note. Voters still see “pending”. |
+| `paymentReverse` | `votes.adjust` (scoped) | `{submissionId, reason (≥10), confirmation: "REVERSE {paymentReference}"}` | `APPROVED` → `REVERSED`. Creates `reversal_{id}` with negative votes and amount, decrements the aggregates and marks the transaction `REVERSED`. Refused if the total would go negative or the competition is completed/archived. Repeating it is a no-op. The bank reference stays locked forever. |
+| `voteAdjust` | `votes.adjust` (scoped) | `{contestantId, delta (non-zero int, ±1,000,000), reason (≥10), requestId, confirmation: "ADJUST"}` | Creates `adjust_{requestId}`. The same request ID returns `{alreadyApplied: true}`; the same ID with a different delta → `already-exists`. Never below zero; refused for completed/archived competitions. |
+| `voteReconcile` | `reports.competition` (scoped) | `{competitionId}` | Read-only check: sums the ledger per contestant and compares it with `approvedVoteTotal` and `competition_stats.totalVotes`. Returns per-contestant rows, `ok` and orphan entries. Rebuilds the public projection and writes an audit entry (mismatches are also logged as errors). |
+| `voteLedgerReconciliation` | scheduler (daily 03:17 Africa/Lagos) | — | Runs the same check for every `ACTIVE`/`CLOSED` competition. |
+| `competitionLifecycleSweep` (extended) | scheduler (5 min) | — | Also moves `AWAITING_PAYMENT` submissions past `paymentDueBy` to `EXPIRED`. |
+
+### Phase 5 — specified
 
 | Function | Phase | Permission | Summary |
 |---|---|---|---|
-| `paymentApprove` | 4 | `payments.verify` (scoped) | 16-step atomic transaction (status check, duplicate bank-ref lock, grace-period eligibility, ledger `approval_{id}`, aggregate increment, transaction doc, audit) — idempotent. |
-| `paymentReject / Flag` | 4 | `payments.verify` | Reason required; no votes; audit; notification. |
-| `voteAdjust` | 4 | `votes.adjust` | Signed ledger entry + aggregate update + audit; confirmation phrase required. |
 | `resultsPublish` | 5 | `results.publish` | Requires zero unresolved pending (or explicit exclusion list) after grace period. |
 | `reportsExport` | 5 | `reports.*` | CSV/XLSX/PDF generation server-side. |
 | closing-soon notifications | 5 | scheduler | Added to the lifecycle sweep. |
 | `scheduledNotificationDispatch` | 5 | scheduler (1 min) | Retries `PENDING/FAILED` notifications with exponential backoff; marks `DEAD` after N attempts. |
-| `scheduledReconciliation` | 5 | scheduler (daily) | Sums ledger per contestant vs `approvedVoteTotal`; writes report + alerts on mismatch. |
+| Reconciliation alerts | 5 | scheduler | The daily check exists (Phase 4); Phase 5 adds notifications to super admins on mismatch. |
 
 ---
 
@@ -316,4 +346,6 @@ super admin and default settings. There is no HTTP endpoint that can create the 
 | Image upload: browser compression to WebP, Storage rules, server re-validation | Phase 2 — done, tested |
 | Public site: home, competitions, competition and contestant pages (hosting rewrites), how-to-vote, terms, privacy | Phase 3 — done, tested (e2e) |
 | Voting: calculator, submission, bank details, payment proof with receipt, status lookup, resume on device | Phase 3 — done, tested (integration + e2e) |
-| Payment verification, ledger, crediting, reports, notifications dispatch, results | Phases 4–5 — not started |
+| Payment verification engine (approve, reject, flag, reverse, adjust, reconcile), immutable ledger, aggregates, permanent bank-reference lock, expiry | Phase 4 — done, tested (unit + integration incl. concurrency/idempotency + e2e) |
+| Payment Verification Centre, reversal dialog, vote history, adjustment and reconciliation UI | Phase 4 — done, tested (e2e) |
+| Reports/exports, notification dispatch, results publishing | Phase 5 — not started |

@@ -14,6 +14,7 @@ const NAV = [
   { section: 'Competitions' },
   { id: 'competitions', href: '/admin/competitions', icon: 'trophy', label: 'Competitions', permission: 'competitions.read' },
   { id: 'contestants', href: '/admin/contestants', icon: 'users', label: 'Contestants', permission: 'contestants.read' },
+  { id: 'payments', href: '/admin/payments', icon: 'badge-check', label: 'Payment Verification', permission: 'payments.verify' },
   { id: 'submissions', href: '/admin/submissions', icon: 'receipt', label: 'Voting Submissions', permission: 'submissions.read' },
   { section: 'Platform' },
   { id: 'bank-accounts', href: '/admin/bank-accounts', icon: 'landmark', label: 'Bank Accounts', permission: 'bank_accounts.read' },

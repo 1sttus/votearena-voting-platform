@@ -23,6 +23,8 @@ function toHttpsError(err) {
     if (err.code === 'auth/invalid-email') return fail.invalid('The email address is invalid.');
     if (err.code === 'auth/invalid-password') return fail.invalid('The password does not meet requirements.');
   }
+  // Firestore transaction contention (gRPC ABORTED) is transient, not a server fault: tell the client to retry.
+  if (err && err.code === 10) return new HttpsError('aborted', 'The system is busy. Please try again in a moment.');
   logger.error('Unhandled function error', { message: err && err.message, stack: err && err.stack });
   return fail.internal();
 }

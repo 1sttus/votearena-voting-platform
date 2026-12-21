@@ -4,7 +4,7 @@ import { callFn } from '../core/api.js';
 import { mountShell, bootError } from '../admin/shell.js';
 import { loadScopedCompetitions } from '../admin/scope.js';
 import { uploadFieldHtml, bindUploadFields } from '../admin/uploadField.js';
-import { html, raw, $, initials, withBusy, showFieldError, clearFieldErrors } from '../ui/dom.js';
+import { html, raw, $, initials, formatDateTime, withBusy, showFieldError, clearFieldErrors } from '../ui/dom.js';
 import { number, SOCIAL_META, PHASE_LABEL, competitionPhase } from '../ui/format.js';
 import { loadingState, emptyState, errorState } from '../ui/states.js';
 import { toast } from '../ui/toast.js';
@@ -32,6 +32,9 @@ try {
   bootError(err);
 }
 
+const canLedger = () => Boolean(competition) && (session.can('payments.verify') || session.can('reports.competition'));
+const canAdjust = () => Boolean(competition) && session.can('votes.adjust') && !['COMPLETED', 'ARCHIVED'].includes(competition.status);
+
 function editable() {
   return Boolean(competition) && session.can('contestants.manage') && !['COMPLETED', 'ARCHIVED'].includes(competition.status);
 }
@@ -58,6 +61,7 @@ async function init() {
   $('#ct-next').addEventListener('click', () => { page += 1; render(); });
   $('#ct-prev').addEventListener('click', () => { page -= 1; render(); });
   $('#ct-new').addEventListener('click', () => openForm(null));
+  $('#ct-reconcile').addEventListener('click', reconcile);
   $('#ct-rows').addEventListener('click', onAction);
   load();
 }
@@ -65,6 +69,7 @@ async function init() {
 async function load() {
   competition = competitions.find((c) => c.id === $('#ct-comp').value);
   $('#ct-new').hidden = !editable();
+  $('#ct-reconcile').hidden = !(competition && session.can('reports.competition'));
   $('#ct-rows').innerHTML = '';
   $('#ct-state').innerHTML = loadingState('Loading contestants…');
   renderIcons($('#ct-state'));
@@ -111,6 +116,8 @@ function rowHtml(k) {
     <td class="small d-none d-lg-table-cell">${k.category || '—'}</td>
     <td class="text-end text-nowrap">
       ${competition.isPublic && k.status === 'ACTIVE' ? raw(html`<a class="btn btn-soft btn-sm" href="/competition/${competition.slug}/contestant/${k.slug}" target="_blank" rel="noopener" title="Public profile" aria-label="Public profile of ${k.fullName}"><i data-lucide="external-link"></i></a>`) : ''}
+      ${canLedger() ? btn('ledger', 'history', 'Vote history') : ''}
+      ${canAdjust() ? btn('adjust', 'diff', 'Adjust votes') : ''}
       ${can ? btn('edit', 'pencil', 'Edit') : ''}
       ${can && k.status === 'ACTIVE' ? btn('INACTIVE', 'circle-slash', 'Deactivate') : ''}
       ${can && k.status === 'INACTIVE' ? btn('ACTIVE', 'user-check', 'Activate') : ''}
@@ -127,6 +134,8 @@ async function onAction(e) {
   if (!k) return;
   const action = btn.dataset.action;
   if (action === 'edit') return openForm(k);
+  if (action === 'ledger') return showLedger(k);
+  if (action === 'adjust') return adjustVotes(k);
   if (action === 'delete') {
     const { confirmed } = await confirmDialog({
       title: `Delete ${k.fullName}?`, message: 'Only contestants with no votes and no vote submissions can be deleted. Otherwise, archive them.', confirmText: 'Delete', danger: true,
@@ -223,4 +232,96 @@ function openForm(existing) {
       }
     }, isEdit ? 'Saving…' : 'Adding…');
   });
+}
+
+// ---------------------------------------------------------------------------
+// Vote ledger, manual adjustments and reconciliation (Phase 4)
+// ---------------------------------------------------------------------------
+
+const ACTION_LABEL = { PAYMENT_APPROVAL: 'Payment approved', REVERSAL: 'Payment reversed', ADJUSTMENT: 'Manual adjustment' };
+
+async function showLedger(k) {
+  const { el } = openModal({ title: `Vote history · #${k.contestantNumber} ${k.fullName}`, body: loadingState('Loading ledger…'), footer: '<button class="btn btn-soft" data-bs-dismiss="modal">Close</button>', size: 'modal-lg' });
+  const body = el.querySelector('.modal-body');
+  try {
+    const snap = await getDocs(query(collection(db, 'vote_records'), where('competitionId', '==', competition.id), where('contestantId', '==', k.id), orderBy('createdAt', 'desc'), limit(200)));
+    const entries = snap.docs.map((d) => d.data());
+    const sum = entries.reduce((a, e) => a + (e.votes || 0), 0);
+    body.innerHTML = entries.length ? html`
+      <p class="small text-muted">Every change to this contestant’s total, newest first. Entries are permanent: a reversal is a new negative entry.
+        ${snap.size === 200 ? 'Showing the latest 200.' : raw(html`Ledger sum <strong>${number(sum)}</strong> · stored total <strong>${number(k.approvedVoteTotal)}</strong>${sum === (k.approvedVoteTotal || 0) ? '' : raw(' <span class="va-badge va-badge-danger">mismatch</span>')}`)}</p>
+      <div class="table-responsive"><table class="table va-table mb-0"><thead><tr><th scope="col">When</th><th scope="col">Action</th><th scope="col" class="text-end">Votes</th><th scope="col" class="text-end">Total after</th><th scope="col" class="d-none d-md-table-cell">By / reason</th></tr></thead>
+      <tbody>${raw(entries.map((e) => html`<tr>
+        <td class="small text-nowrap">${formatDateTime(e.createdAt)}</td>
+        <td><div class="small fw-semibold">${ACTION_LABEL[e.actionType] || e.actionType}</div>${e.paymentReference ? raw(html`<div class="small va-mono text-muted">${e.paymentReference}</div>`) : ''}</td>
+        <td class="text-end fw-bold ${e.votes < 0 ? 'text-danger' : 'text-success'}">${e.votes > 0 ? '+' : ''}${number(e.votes)}</td>
+        <td class="text-end">${number(e.contestantTotalAfter)}</td>
+        <td class="small d-none d-md-table-cell"><div>${e.actorEmail || e.actorUid}</div>${e.reason ? raw(html`<div class="text-muted">${e.reason}</div>`) : ''}</td></tr>`).join(''))}</tbody></table></div>`
+      : emptyState('No votes yet', 'Entries appear here when payments are approved or votes are adjusted.', 'history');
+  } catch (err) {
+    body.innerHTML = errorState(err.message);
+  }
+  renderIcons(body);
+}
+
+function adjustVotes(k) {
+  const requestId = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '');
+  const body = html`
+    <div class="alert alert-warning small d-flex gap-2"><i data-lucide="triangle-alert"></i><div>Adjustments bypass payment verification. Use them only for documented corrections; each one is recorded permanently in the vote ledger and audit log.</div></div>
+    <form id="adj-form" novalidate>
+      <p class="mb-3">Current total: <strong>${number(k.approvedVoteTotal)}</strong> votes</p>
+      <div class="row g-2 mb-3">
+        <div class="col-5"><label class="form-label" for="adj-dir">Direction</label>
+          <select class="form-select" id="adj-dir"><option value="1">Add votes</option><option value="-1">Remove votes</option></select></div>
+        <div class="col-7"><label class="form-label" for="adj-n">Number of votes</label>
+          <input class="form-control" id="adj-n" name="delta" type="number" min="1" step="1" inputmode="numeric" required>
+          <div class="invalid-feedback">Enter a whole number of at least 1.</div></div>
+      </div>
+      <div class="mb-3"><label class="form-label" for="adj-reason">Reason</label>
+        <textarea class="form-control" id="adj-reason" name="reason" rows="3" maxlength="500" required placeholder="e.g. Offline payment approved by the board on 3 March, ticket #42"></textarea>
+        <div class="invalid-feedback">Give a reason of at least 10 characters.</div></div>
+      <div><label class="form-label" for="adj-confirm">Type <span class="va-mono fw-bold">ADJUST</span> to confirm</label>
+        <input class="form-control va-mono" id="adj-confirm" name="confirmation" autocomplete="off" required>
+        <div class="invalid-feedback">Type ADJUST to confirm.</div></div>
+    </form>`;
+  const footer = '<button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" data-go><i data-lucide="save"></i>Apply adjustment</button>';
+  const { el, close } = openModal({ title: `Adjust votes · #${k.contestantNumber} ${k.fullName}`, body, footer });
+  const go = el.querySelector('[data-go]');
+  go.addEventListener('click', async () => {
+    const form = el.querySelector('#adj-form');
+    clearFieldErrors(form);
+    const n = Number(el.querySelector('#adj-n').value);
+    const reason = el.querySelector('#adj-reason').value.trim();
+    const confirmation = el.querySelector('#adj-confirm').value.trim();
+    el.querySelector('#adj-n').classList.toggle('is-invalid', !Number.isInteger(n) || n < 1);
+    el.querySelector('#adj-reason').classList.toggle('is-invalid', reason.length < 10);
+    el.querySelector('#adj-confirm').classList.toggle('is-invalid', confirmation.toUpperCase() !== 'ADJUST');
+    if (form.querySelector('.is-invalid')) { form.querySelector('.is-invalid').focus(); return; }
+    const delta = n * Number(el.querySelector('#adj-dir').value);
+    try {
+      // The same requestId is resent on retry, so a double click or a lost response never adjusts twice.
+      const r = await withBusy(go, () => callFn('voteAdjust', { contestantId: k.id, delta, reason, requestId, confirmation }), 'Saving…');
+      toast.success(`Adjustment recorded. New total: ${number(r.contestantTotal)} votes.`);
+      close();
+      load();
+    } catch (err) {
+      if (err.details?.field && showFieldError(form, err.details.field === 'delta' ? 'delta' : err.details.field, err.message)) return;
+      toast.error(err);
+    }
+  });
+}
+
+async function reconcile() {
+  const btn = $('#ct-reconcile');
+  try {
+    const r = await withBusy(btn, () => callFn('voteReconcile', { competitionId: competition.id }), 'Checking…');
+    const bad = r.contestants.filter((x) => !x.ok);
+    const body = r.ok
+      ? html`<div class="alert alert-success d-flex gap-2"><i data-lucide="circle-check"></i><div><strong>Everything matches.</strong> ${number(r.ledgerEntries)} ledger entries add up to ${number(r.ledgerTotal)} votes, equal to the stored contestant totals and competition statistics.</div></div>`
+      : html`<div class="alert alert-danger d-flex gap-2"><i data-lucide="shield-alert"></i><div><strong>Mismatch found.</strong> The ledger is the source of truth. This result has been logged; contact the platform owner before adjusting anything.</div></div>
+        <dl class="va-kv mb-3"><dt>Ledger total</dt><dd>${number(r.ledgerTotal)}</dd><dt>Competition statistics</dt><dd>${number(r.statsTotal)}${r.statsOk ? '' : ' (mismatch)'}</dd></dl>
+        ${bad.length ? raw(html`<table class="table va-table"><thead><tr><th scope="col">Contestant</th><th scope="col" class="text-end">Stored</th><th scope="col" class="text-end">Ledger</th></tr></thead>
+          <tbody>${raw(bad.map((x) => html`<tr><td>#${x.contestantNumber} ${x.fullName}</td><td class="text-end">${number(x.stored)}</td><td class="text-end fw-bold">${number(x.ledger)}</td></tr>`).join(''))}</tbody></table>`) : ''}`;
+    openModal({ title: 'Vote reconciliation', body, footer: '<button class="btn btn-soft" data-bs-dismiss="modal">Close</button>' });
+  } catch (err) { toast.error(err); }
 }

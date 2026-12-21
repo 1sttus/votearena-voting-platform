@@ -84,8 +84,9 @@ async function seedData(ctx) {
     console.log(`✔ competition ${c.title} (${list.length} contestants${publish ? ', published' : ', draft'})`);
   }
 
-  // A few public vote submissions so the dashboard has activity (no votes are credited: approval is Phase 4).
-  const kids = (await db.collection(COLLECTIONS.CONTESTANTS).where('competitionId', '==', 'seed-comp-a').get()).docs;
+  // A few public vote submissions so the dashboard has activity. None are approved: the two pending ones
+  // are left for the Payment Verification Centre (/admin/payments).
+  const kids = (await db.collection(COLLECTIONS.CONTESTANTS).where('competitionId', '==', 'seed-comp-a').orderBy('contestantNumber').get()).docs;
   const voters = [['Tunde Bello', '08031234567', 12], ['Ngozi Eze', '08051234567', 50], ['Ibrahim Sani', '07061234567', 5]];
   for (const [i, [fullName, phone, qty]] of voters.entries()) {
     const sub = await createSubmission({ db, FieldValue }, { uid: `seed-voter-${i}`, data: { competitionId: 'seed-comp-a', contestantId: kids[i].id, voteQuantity: qty, consent: true, voter: { fullName, phone } } });

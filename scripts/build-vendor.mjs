@@ -74,6 +74,7 @@ const ICONS = [
   'Hash', 'Archive', 'Play', 'Square', 'Globe', 'UserPlus', 'UserCheck', 'UserX', 'ChartColumn', 'ChartLine',
   'AtSign', 'Music2', 'Camera', 'Video', 'Award', 'ArrowRight', 'Check', 'FileText', 'Hourglass',
   'MessageCircle', 'CircleHelp', 'Landmark', 'Send', 'History', 'MonitorSmartphone', 'Flag', 'CircleSlash', 'Table',
+  'Undo2', 'FlagOff', 'Scale', 'Diff', 'ClipboardCheck', 'Scroll',
 ];
 await build({
   stdin: {

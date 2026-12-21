@@ -18,6 +18,7 @@ const STATUS = {
   REJECTED: { label: 'Rejected', icon: 'circle-x', tone: 'va-badge-danger', text: 'Your payment could not be verified. See the reason below, or contact support with your reference.' },
   EXPIRED: { label: 'Expired', icon: 'clock', tone: 'va-badge-muted', text: 'No payment proof was submitted before the deadline. Start a new vote if voting is still open.' },
   CANCELLED: { label: 'Cancelled', icon: 'circle-slash', tone: 'va-badge-muted', text: 'This submission was cancelled.' },
+  REVERSED: { label: 'Reversed', icon: 'undo-2', tone: 'va-badge-danger', text: 'This payment was approved but later reversed (for example, the bank recalled the transfer), so its votes were removed. Contact support with your reference if you think this is a mistake.' },
 };
 
 function showResult(r) {

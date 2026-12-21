@@ -56,11 +56,11 @@ export const STATUS_LABEL = {
 
 export const SUBMISSION_LABEL = {
   AWAITING_PAYMENT: 'Awaiting payment', PENDING: 'Pending verification', FLAGGED: 'Flagged', APPROVED: 'Approved',
-  REJECTED: 'Rejected', EXPIRED: 'Expired', CANCELLED: 'Cancelled',
+  REJECTED: 'Rejected', EXPIRED: 'Expired', CANCELLED: 'Cancelled', REVERSED: 'Reversed',
 };
 const SUBMISSION_BADGE = {
   AWAITING_PAYMENT: 'va-badge-muted', PENDING: 'va-badge-gold', FLAGGED: 'va-badge-danger', APPROVED: 'va-badge-emerald',
-  REJECTED: 'va-badge-danger', EXPIRED: 'va-badge-muted', CANCELLED: 'va-badge-muted',
+  REJECTED: 'va-badge-danger', EXPIRED: 'va-badge-muted', CANCELLED: 'va-badge-muted', REVERSED: 'va-badge-danger',
 };
 export const submissionBadge = (status) => html`<span class="va-badge va-badge-dot ${SUBMISSION_BADGE[status] || 'va-badge-muted'}">${SUBMISSION_LABEL[status] || status}</span>`;
 

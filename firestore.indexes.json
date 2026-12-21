@@ -629,6 +629,52 @@
      "order": "DESCENDING"
     }
    ]
+  },
+  {
+   "collectionGroup": "voting_submissions",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "status",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "paymentDueBy",
+     "order": "ASCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "voting_submissions",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "status",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "submittedAt",
+     "order": "ASCENDING"
+    }
+   ]
+  },
+  {
+   "collectionGroup": "vote_records",
+   "queryScope": "COLLECTION",
+   "fields": [
+    {
+     "fieldPath": "competitionId",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "contestantId",
+     "order": "ASCENDING"
+    },
+    {
+     "fieldPath": "createdAt",
+     "order": "DESCENDING"
+    }
+   ]
   }
  ],
  "fieldOverrides": [

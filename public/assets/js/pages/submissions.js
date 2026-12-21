@@ -1,15 +1,15 @@
 import { requireAdmin } from '../core/auth.js';
-import { db, storage } from '../core/firebase.js';
+import { db } from '../core/firebase.js';
 import { mountShell, bootError } from '../admin/shell.js';
 import { loadScopedCompetitions, scopeConstraint } from '../admin/scope.js';
+import { submissionDetailHtml, loadReceipt, reverseDialog } from '../admin/submissionView.js';
 import { html, raw, $, formatDateTime, relativeTime } from '../ui/dom.js';
 import { naira, number, submissionBadge } from '../ui/format.js';
 import { loadingState, emptyState, errorState } from '../ui/states.js';
-import { toast } from '../ui/toast.js';
 import { openModal } from '../ui/modal.js';
 import { renderIcons } from '../../vendor/icons.js';
 import {
-  collection, query, where, orderBy, limit, startAfter, getDocs, storageRef, getDownloadURL,
+  collection, query, where, orderBy, limit, startAfter, getDocs,
 } from '../../vendor/firebase.js';
 
 const PAGE_SIZE = 25;
@@ -96,32 +96,20 @@ function rowHtml(s) {
 
 function showDetail(s) {
   if (!s) return;
-  const kv = (k, v) => raw(html`<dt>${k}</dt><dd>${v ?? '—'}</dd>`);
-  const bank = s.bankAccountSnapshot || {};
-  const body = html`
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-      <div><div class="small text-muted">Payment reference</div><div class="va-ref va-mono">${s.paymentReference}</div></div>
-      ${raw(submissionBadge(s.status))}
-    </div>
-    <div class="va-section-title">Vote</div>
-    <dl class="va-kv">${kv('Competition', s.competitionTitle)}${kv('Contestant', `#${s.contestantNumber} ${s.contestantName}`)}${kv('Votes', number(s.voteQuantity))}
-      ${kv('Price per vote', naira(s.pricePerVoteMinor))}${kv('Amount due', naira(s.amountMinor))}${kv('Created', formatDateTime(s.createdAt))}${kv('Pay by', formatDateTime(s.paymentDueBy))}</dl>
-    <div class="va-section-title">Voter</div>
-    <dl class="va-kv">${kv('Name', s.voter?.fullName)}${kv('Phone', s.voter?.phone)}${kv('Email', s.voter?.email || '—')}</dl>
-    <div class="va-section-title">Payment</div>
-    <dl class="va-kv">${kv('Paid into', bank.bankName ? `${bank.bankName} · ${bank.accountNumber} (${bank.accountName})` : '—')}
-      ${kv('Bank transaction ref.', s.bankTransactionReference || 'Not yet submitted')}${kv('Payer name', s.payerName || '—')}${kv('Proof submitted', formatDateTime(s.submittedAt))}
-      ${s.rejectionReason ? kv('Rejection reason', s.rejectionReason) : ''}</dl>
-    <div id="sub-receipt" class="mt-3">${s.receiptPath ? raw('<span class="small text-muted">Loading receipt…</span>') : raw('<span class="small text-muted">No receipt uploaded.</span>')}</div>
-    <div class="alert alert-info small mt-3 mb-0 d-flex gap-2"><i data-lucide="info"></i><div>Payment approval and rejection are handled in the Payment Verification Centre (next release). Votes are never credited from this screen.</div></div>`;
-  const { el } = openModal({ title: 'Submission details', body, footer: '<button class="btn btn-soft" data-bs-dismiss="modal">Close</button>', size: 'modal-lg' });
-  if (s.receiptPath) {
-    getDownloadURL(storageRef(storage, s.receiptPath)).then((url) => {
-      const isPdf = /\.pdf$/i.test(s.receiptPath);
-      el.querySelector('#sub-receipt').innerHTML = isPdf
-        ? html`<a class="btn btn-soft" href="${url}" target="_blank" rel="noopener"><i data-lucide="file-text"></i>Open PDF receipt</a>`
-        : html`<a href="${url}" target="_blank" rel="noopener" title="Open full size"><img src="${url}" alt="Payment receipt" class="img-fluid rounded border" style="max-height:22rem"></a>`;
-      renderIcons(el);
-    }).catch((err) => { el.querySelector('#sub-receipt').textContent = 'Receipt could not be loaded.'; toast.error(err.message); });
+  let note = '';
+  if (['PENDING', 'FLAGGED'].includes(s.status)) {
+    note = session.can('payments.verify')
+      ? html`<div class="alert alert-info small mt-3 mb-0 d-flex gap-2 align-items-center"><i data-lucide="info"></i><div class="flex-grow-1">Approve or reject this payment in the Payment Verification Centre.</div>
+          <a class="btn btn-primary btn-sm" href="/admin/payments?s=${encodeURIComponent(s.id)}"><i data-lucide="clipboard-check"></i>Review</a></div>`
+      : html`<div class="alert alert-info small mt-3 mb-0 d-flex gap-2"><i data-lucide="info"></i><div>A verification administrator will review this payment. Votes are never credited from this screen.</div></div>`;
   }
+  const canReverse = s.status === 'APPROVED' && session.can('votes.adjust');
+  const footer = `${canReverse ? '<button type="button" class="btn btn-soft-danger me-auto" data-act="reverse"><i data-lucide="undo-2"></i>Reverse payment</button>' : ''}
+    <button class="btn btn-soft" data-bs-dismiss="modal">Close</button>`;
+  const { el, close } = openModal({ title: 'Submission details', body: submissionDetailHtml(s) + note, footer, size: 'modal-lg' });
+  loadReceipt(el, s);
+  el.querySelector('[data-act="reverse"]')?.addEventListener('click', async () => {
+    close();
+    if (await reverseDialog(s)) loadPage(state.page);
+  });
 }

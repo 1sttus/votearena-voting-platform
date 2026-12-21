@@ -148,7 +148,8 @@ function parsePaymentInput(data) {
   };
 }
 
-const LIVE_STATUSES = [SS.AWAITING_PAYMENT, SS.PENDING, SS.APPROVED, SS.FLAGGED];
+// REVERSED keeps its reference too: a transfer that was credited and then reversed can never back another vote.
+const LIVE_STATUSES = [SS.AWAITING_PAYMENT, SS.PENDING, SS.APPROVED, SS.FLAGGED, SS.REVERSED];
 
 async function submitPayment({ db, storage, FieldValue }, { uid, data }) {
   const input = parsePaymentInput(data);
@@ -201,7 +202,7 @@ function safeEqual(a, b) {
 
 /** Public labels — FLAGGED is shown as "Under review" so investigation is not tipped off. */
 const PUBLIC_STATUS = {
-  AWAITING_PAYMENT: 'AWAITING_PAYMENT', PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED', FLAGGED: 'PENDING', CANCELLED: 'CANCELLED',
+  AWAITING_PAYMENT: 'AWAITING_PAYMENT', PENDING: 'PENDING', APPROVED: 'APPROVED', REJECTED: 'REJECTED', FLAGGED: 'PENDING', CANCELLED: 'CANCELLED', EXPIRED: 'EXPIRED', REVERSED: 'REVERSED',
 };
 
 async function lookupStatus({ db }, data) {
@@ -223,7 +224,7 @@ async function lookupStatus({ db }, data) {
     rejectionReason: s.status === SS.REJECTED ? s.rejectionReason || null : null,
     createdAt: iso(s.createdAt),
     submittedAt: iso(s.submittedAt),
-    reviewedAt: s.status === SS.APPROVED || s.status === SS.REJECTED ? iso(s.reviewedAt) : null,
+    reviewedAt: [SS.APPROVED, SS.REJECTED, SS.REVERSED].includes(s.status) ? iso(s.reviewedAt) : null,
   };
 }
 

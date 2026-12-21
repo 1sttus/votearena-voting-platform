@@ -237,7 +237,7 @@ describe('public site and voting', () => {
     await page.goto(`${BASE}/admin/submissions`);
     await page.waitForSelector(`#sub-rows tr:has-text("${S.reference}")`);
     await page.click(`#sub-rows tr:has-text("${S.reference}") [data-action="view"]`);
-    await page.waitForSelector('.modal.show #sub-receipt img', { timeout: 20000 });
+    await page.waitForSelector('.modal.show [data-receipt] img', { timeout: 20000 });
     assert.match(await page.textContent('.modal.show'), /E2E-TX-778899/);
     assert.match(await page.textContent('.modal.show'), /Grace Okon/);
     assert.deepEqual(page.problems, []);

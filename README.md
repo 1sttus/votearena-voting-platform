@@ -17,11 +17,11 @@ Stack: HTML5 · Bootstrap 5 · vanilla ES modules · Lucide icons · Firebase Au
 | **1** | Project setup, Firebase config, authentication & MFA, Firestore schema, admin role system, security rules, indexes, tests | **Done** |
 | **2** | Admin dashboard (KPIs, charts, activity), competition CRUD + lifecycle, contestant CRUD, image upload with in-browser compression, bank accounts | **Done** |
 | **3** | Public website, competition and contestant pages, voting calculator, payment submission, status lookup | **Done** |
-| 4 | Payment verification, vote ledger, aggregation, duplicate prevention | Not started |
+| **4** | Payment verification engine and centre, immutable vote ledger, aggregation, unique bank references, reversals, adjustments, reconciliation, audit | **Done** |
 | 5 | Leaderboards, reports & exports, analytics, notifications, competition closing | Not started |
 | 6 | Security audit, performance, deployment hardening | Not started |
 
-All phases so far are covered by **118 automated tests** (33 unit, 23 rules, 47 integration, 15 browser).
+All phases so far are covered by **150 automated tests** (40 unit, 23 rules, 66 integration, 21 browser).
 
 What works today:
 
@@ -31,13 +31,19 @@ What works today:
   complete, archive, delete drafts) and contestants (photo, unique number, bio, socials, activate,
   deactivate, archive, delete when unused). They can also view vote submissions with receipts, manage
   bank accounts, other administrators, platform settings and account security.
+- **Payment verification:** verifiers work through a queue of payment proofs (oldest first), compare
+  each with the bank statement and receipt, then approve, reject or flag it. Approval credits the votes
+  in one atomic transaction that also writes an immutable ledger entry, the aggregates, a financial
+  transaction record and an audit entry. It is idempotent, and one bank transfer can credit votes at
+  most once. Super admins can reverse payments and make audited manual adjustments. A reconciliation
+  check (on demand and nightly) proves that the ledger adds up to every total.
 - **The public:** a homepage with live statistics, a competition listing with filters, competition
   pages (countdown, contestants, leaderboard or totals per the visibility setting) and contestant
   profiles. Voters choose their votes in a calculator, and the server sets the amount and issues a
   payment reference with bank details. They then submit a bank transaction reference and an optional
   receipt, and can look up their status with their reference and phone number.
-- **Not built yet:** payment approval and rejection, the vote ledger and crediting (Phase 4). Vote
-  submissions stay `PENDING` until then. No vote is ever credited without approval.
+- **Not built yet:** reports and exports, notification delivery (email/SMS), results publishing
+  (Phase 5), and the Phase 6 security and deployment hardening.
 
 ## Quick start (local, no Firebase account needed)
 
@@ -68,10 +74,10 @@ npm test               # unit + emulator
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `functions/test/` | 33 | Permission matrix, grant limits, scope, validation (email, NG phone, IDs), amount calculation, bank-reference normalisation, rate-limit window, audit redaction |
+| `functions/test/` | 40 | Payment engine input validation and contention retry; permission matrix, grant limits, scope, validation (email, NG phone, IDs), amount calculation, bank-reference normalisation, rate-limit window, audit redaction |
 | `tests/rules/` | 23 | Public read limits, no client writes (incl. vote totals and ledger), scoped admin reads, suspension, MFA enforcement in rules, notifications, Storage image/receipt upload rules |
-| `tests/integration/` | 47 | Competitions (validation, slug lock, branding upload, scope, money rules frozen once open, lifecycle, delete rules); contestants (unique numbers and slugs per competition, photos, status, projections per visibility mode); bank accounts; voting (server-side amount ignoring browser values, time window, inactive or cross-competition contestants, quantity bounds, payment proof ownership, receipt validation, duplicate bank references, verifier notifications, status lookup without data leaks, lifecycle sweep). Plus Phase 1: bootstrap, unauthenticated/non-admin/anonymous denial, MFA enforcement, admin create/promote/update/suspend/reactivate, last-super-admin guard, self-change guard, orphan-user compensation, settings + MFA policy recompute, audit entries, rate limiting |
-| `tests/e2e/` | 15 | Phase 1 admin flows; dashboard KPIs and charts; create a competition with a logo, add a contestant with a photo, field-level duplicate-number error, publish; manager scope; homepage; drafts not public; competition and contestant pages; full mobile vote (calculator → reference → receipt upload → status lookup); verifier sees the receipt |
+| `tests/integration/` | 66 | **Payments (19):** scope, MFA and role denial; amount-mismatch and state guards; atomic approval (ledger, aggregates, transaction, permanent bank-reference lock, audit, projection, voter status); idempotent re-approval, rejection, flagging, reversal and adjustment; reversed references never reusable; locked completed competitions; expiry; reconciliation incl. tamper detection; **concurrency:** 10 parallel approvals of one submission credit once, 12 parallel approvals for one contestant all add up, two claims on one bank transfer (incl. a re-pointed lock) approve at most once, racing approve/reject, parallel reversals and same-ID adjustments. Competitions (validation, slug lock, branding upload, scope, money rules frozen once open, lifecycle, delete rules); contestants (unique numbers and slugs per competition, photos, status, projections per visibility mode); bank accounts; voting (server-side amount ignoring browser values, time window, inactive or cross-competition contestants, quantity bounds, payment proof ownership, receipt validation, duplicate bank references, verifier notifications, status lookup without data leaks, lifecycle sweep). Plus Phase 1: bootstrap, unauthenticated/non-admin/anonymous denial, MFA enforcement, admin create/promote/update/suspend/reactivate, last-super-admin guard, self-change guard, orphan-user compensation, settings + MFA policy recompute, audit entries, rate limiting |
+| `tests/e2e/` | 21 | Payment Verification Centre (checklist-gated approval, rejection, manager denial), reversal from submissions, vote history, adjustment, reconciliation, voter sees reversed status; Phase 1 admin flows; dashboard KPIs and charts; create a competition with a logo, add a contestant with a photo, field-level duplicate-number error, publish; manager scope; homepage; drafts not public; competition and contestant pages; full mobile vote (calculator → reference → receipt upload → status lookup); verifier sees the receipt |
 
 ## Repository layout
 

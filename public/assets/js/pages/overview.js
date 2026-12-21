@@ -168,7 +168,7 @@ async function renderKpis() {
   }
   if (canMoney) {
     const idx = i++;
-    const rev = await safe(() => getAggregateFromServer(query(collection(db, 'transactions'), ...scope), { a: sum('amountMinor') }));
+    const rev = await safe(() => getAggregateFromServer(query(collection(db, 'transactions'), ...scope, where('status', '==', 'CONFIRMED')), { a: sum('amountMinor') }));
     set(idx, rev ? naira(rev.data().a) : '—');
   }
 }
