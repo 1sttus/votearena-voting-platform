@@ -11,6 +11,7 @@
     "build": "node scripts/build-vendor.mjs && node scripts/generate-web-config.mjs",
     "build:vendor": "node scripts/build-vendor.mjs",
     "build:config": "node scripts/generate-web-config.mjs",
+    "dev": "npm run build && firebase emulators:exec --ui --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data \"node functions/scripts/dev-session.js\"",
     "emulators": "npm run build && firebase emulators:start --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data",
     "seed": "node functions/scripts/seed-emulator.js",
     "test": "npm run test:unit && npm run test:emulator",

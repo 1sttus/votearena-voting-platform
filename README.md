@@ -47,21 +47,33 @@ What works today:
 
 ## Quick start (local, no Firebase account needed)
 
-Requirements: Node.js 22+, **Java 25+** (required by firebase-tools 16 for the emulators),
-`npm i -g firebase-tools` (v16+).
+Everything runs on your computer against a **fake Firebase project, `demo-votearena`**. The `demo-`
+prefix means no login, no Google account and no real project is involved, and nothing can reach one.
+
+Requirements (install once): **Node.js 22+** (https://nodejs.org), **Java 25+** (e.g. Temurin from
+https://adoptium.net, required by the Firebase emulators), then `npm install -g firebase-tools`.
 
 ```bash
-npm install          # also installs functions/ dependencies
-npm run emulators    # builds assets, starts Auth/Firestore/Functions/Storage/Hosting emulators
-npm run seed         # in a second terminal: dev admins, a bank account, 3 competitions, 9 contestants, sample votes
+npm install     # once: installs the project's packages (including functions/)
+npm run dev     # builds, starts all emulators, loads demo data on first run, prints the login details
 ```
 
-Open http://127.0.0.1:5000 for the public site (vote in “Miss Delta 2027”), and
-http://127.0.0.1:5000/admin/login to sign in as `super@votearena.test`,
-`verifier@votearena.test` or `manager@votearena.test` — password `VoteArena!Dev2026`.
-The Emulator UI is at http://127.0.0.1:4000.
+Then open:
 
-The local project ID is `demo-votearena`; the `demo-` prefix guarantees nothing can reach a real project.
+- Public site: http://127.0.0.1:5000 (vote in “Miss Delta 2027”)
+- Admin console: http://127.0.0.1:5000/admin/login. Sign in as `super@votearena.test`,
+  `verifier@votearena.test` or `manager@votearena.test`, password `VoteArena!Dev2026`
+- Emulator UI (raw data): http://127.0.0.1:4000
+
+Press **Ctrl+C** to stop. Your local data is saved in `.emulator-data/` and reloaded next time; delete that
+folder to start again with fresh demo data.
+
+**Windows PowerShell:** if `npm` fails with “running scripts is disabled on this system”, type `npm.cmd`
+instead (`npm.cmd install`, `npm.cmd run dev`), or use Command Prompt. If your path contains spaces, wrap
+it in quotes: `cd "C:\Users\Your Name\votearena-voting-platform"`.
+
+Advanced: `npm run emulators` starts the emulators without loading data, and `npm run seed` (in a second
+terminal, on an empty emulator) loads the demo data.
 
 ## Tests
 
