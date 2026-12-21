@@ -23,6 +23,7 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "@fontsource-variable/manrope": "^5.3.2",
     "bootstrap": "^5.3.9",
+    "chart.js": "^4.6.3",
     "dotenv": "^17.2.0",
     "esbuild": "^0.28.2",
     "firebase": "^13.5.1",

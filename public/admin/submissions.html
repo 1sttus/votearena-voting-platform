@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Voting Submissions · VoteArena Admin</title>
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <div id="va-boot" class="va-page-loading" role="status"><div class="text-center"><div class="spinner-border text-success" aria-hidden="true"></div><p class="mt-3 text-muted fw-semibold">Verifying your access…</p></div></div>
+  <div id="va-app" class="va-shell" hidden>
+    <main class="va-content" id="va-page">
+      <div class="va-card">
+        <div class="va-card-header">
+          <div><h2>Voting submissions</h2><p class="small text-muted mb-0">Every vote request and its payment proof. Votes are credited only after a payment is approved.</p></div>
+        </div>
+        <div class="va-card-body border-bottom">
+          <form class="row g-2 align-items-end" id="sub-filters" role="search">
+            <div class="col-md-5"><label class="form-label" for="sub-comp">Competition</label><select class="form-select" id="sub-comp"></select></div>
+            <div class="col-8 col-md-5"><label class="form-label" for="sub-status">Status</label>
+              <select class="form-select" id="sub-status"><option value="">All statuses</option><option value="AWAITING_PAYMENT">Awaiting payment</option><option value="PENDING">Pending verification</option><option value="FLAGGED">Flagged</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option><option value="EXPIRED">Expired</option></select></div>
+            <div class="col-4 col-md-2 d-grid"><button type="button" class="btn btn-soft" id="sub-refresh"><i data-lucide="refresh-cw"></i><span class="d-none d-sm-inline">Refresh</span></button></div>
+          </form>
+        </div>
+        <div class="table-responsive">
+          <table class="table va-table" aria-describedby="sub-count">
+            <thead><tr><th scope="col">Reference</th><th scope="col">Voter</th><th scope="col" class="d-none d-md-table-cell">Contestant</th><th scope="col" class="text-end">Votes</th><th scope="col" class="text-end">Amount</th><th scope="col">Status</th><th scope="col" class="d-none d-xl-table-cell">Created</th><th scope="col" class="text-end"><span class="visually-hidden">Details</span></th></tr></thead>
+            <tbody id="sub-rows"></tbody>
+          </table>
+        </div>
+        <div id="sub-state"></div>
+        <div class="va-card-body d-flex justify-content-between align-items-center border-top">
+          <span class="small text-muted" id="sub-count"></span>
+          <div class="btn-group">
+            <button class="btn btn-soft btn-sm" id="sub-prev" disabled><i data-lucide="chevron-left"></i>Previous</button>
+            <button class="btn btn-soft btn-sm" id="sub-next" disabled>Next<i data-lucide="chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/pages/submissions.js"></script>
+</body>
+</html>

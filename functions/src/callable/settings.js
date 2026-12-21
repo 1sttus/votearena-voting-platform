@@ -24,6 +24,9 @@ function parseGlobal(input) {
   v.requireObject(input, 'global');
   const out = {};
   if (input.bankAccountMode !== undefined) out.bankAccountMode = v.validateEnum(input.bankAccountMode, Object.values(BANK_ACCOUNT_MODE), 'bankAccountMode');
+  if (input.platformBankAccountId !== undefined) {
+    out.platformBankAccountId = input.platformBankAccountId ? v.validateId(input.platformBankAccountId, 'platformBankAccountId') : null;
+  }
   if (input.security !== undefined) {
     v.requireObject(input.security, 'security');
     const roles = input.security.mfaRequiredRoles;
@@ -43,6 +46,12 @@ const settingsUpdate = adminCallable({ permission: PERMISSIONS.SETTINGS_MANAGE }
   // Note: turning MFA off for every role is permitted (e.g. before Identity Platform is enabled); it is
   // audited below and reported back so the UI can warn. Enabling it for the caller's own role is also
   // permitted — the response tells the UI the caller must enrol before further privileged calls.
+  if (glob.platformBankAccountId) {
+    const acct = await db.collection(COLLECTIONS.BANK_ACCOUNTS).doc(glob.platformBankAccountId).get();
+    if (!acct.exists || acct.get('status') !== 'ACTIVE' || acct.get('scope') !== 'PLATFORM') {
+      throw new v.ValidationError('Choose an active platform-wide bank account.', 'platformBankAccountId');
+    }
+  }
   const actor = { uid: ctx.uid, email: ctx.email, role: ctx.role };
   const beforeGlobal = await getGlobalSettings(db);
   const beforePublic = await getPublicSettings(db);

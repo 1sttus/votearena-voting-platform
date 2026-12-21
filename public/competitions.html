@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Competitions · VoteArena</title>
+  <meta name="description" content="Browse open, upcoming and completed competitions on VoteArena.">
+  <meta name="theme-color" content="#060d1f">
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <header id="va-header" class="va-public-nav"><div class="container py-3"><a href="/" class="va-brand text-white"><span>VoteArena</span></a></div></header>
+  <main id="main">
+    <section class="va-comp-hero"><div class="container inner pb-4">
+      <div class="va-eyebrow">Browse</div><h1 class="mb-2">Competitions</h1>
+      <p class="text-white-50 mb-0">Find a competition and support your favourite contestant.</p>
+    </div></section>
+    <section class="va-section pt-4">
+      <div class="container">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+          <div class="va-filter-pills d-flex flex-wrap gap-2" role="group" aria-label="Filter competitions" id="cl-filters">
+            <button class="btn btn-soft btn-sm" data-filter="">All</button>
+            <button class="btn btn-soft btn-sm" data-filter="OPEN">Voting open</button>
+            <button class="btn btn-soft btn-sm" data-filter="UPCOMING">Upcoming</button>
+            <button class="btn btn-soft btn-sm" data-filter="COMPLETED">Completed</button>
+          </div>
+          <div class="input-group" style="max-width:20rem"><span class="input-group-text bg-white"><i data-lucide="search"></i></span>
+            <input class="form-control" type="search" id="cl-search" placeholder="Search competitions" aria-label="Search competitions"></div>
+        </div>
+        <div class="row g-4" id="cl-list" aria-live="polite"></div>
+        <div id="cl-state"></div>
+        <div class="text-center mt-4"><button class="btn btn-soft" id="cl-more" hidden><i data-lucide="refresh-cw"></i>Load more</button></div>
+      </div>
+    </section>
+  </main>
+  <footer id="va-footer"></footer>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/public/competitions.js"></script>
+</body>
+</html>

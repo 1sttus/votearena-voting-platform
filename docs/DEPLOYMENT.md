@@ -51,7 +51,8 @@ reCAPTCHA Enterprise key. Update `ADMIN_LOGIN_URL` in `functions/.env` and redep
 ## Vercel
 
 The frontend is a static site and can be served by Vercel instead of Firebase Hosting (output directory
-`public`, build command `npm run build`). Copy the headers from `firebase.json` into `vercel.json`. The
+`public`, build command `npm run build`). Copy the headers from `firebase.json` into `vercel.json`, and the rewrites
+(`/competition/*/contestant/*` → `/contestant.html`, `/competition/*` → `/competition.html`). The
 backend must still be deployed with `firebase deploy --only functions,firestore,storage`.
 
 ## Rollback

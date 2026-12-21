@@ -60,4 +60,27 @@ function adminCallable(opts, handler) {
   });
 }
 
-module.exports = { adminCallable, toHttpsError, baseOptions };
+/**
+ * Public (voter) callable. Requires a Firebase Auth session — the voting site signs visitors in
+ * anonymously — plus App Check in production. Rate-limited per session and per (hashed) IP address.
+ * @param {{name: string, perUser: number, perIp: number, windowMs?: number, requireAuth?: boolean}} opts
+ */
+function publicCallable(opts, handler) {
+  return onCall({ ...baseOptions(), maxInstances: 50 }, async (request) => {
+    try {
+      if (opts.requireAuth !== false && (!request.auth || !request.auth.uid)) {
+        throw fail.unauthenticated('Your session has expired. Refresh the page and try again.');
+      }
+      const meta = requestMeta(request);
+      const windowMs = opts.windowMs || 10 * 60_000;
+      if (request.auth) await enforceRateLimit(db, { action: `${opts.name}:uid`, identifier: request.auth.uid, limit: opts.perUser, windowMs });
+      if (meta.ip) await enforceRateLimit(db, { action: `${opts.name}:ip`, identifier: meta.ip, limit: opts.perIp, windowMs });
+      const data = requireObject(request.data ?? {});
+      return await handler(data, { uid: request.auth ? request.auth.uid : null }, meta, request);
+    } catch (err) {
+      throw toHttpsError(err);
+    }
+  });
+}
+
+module.exports = { adminCallable, publicCallable, toHttpsError, baseOptions };

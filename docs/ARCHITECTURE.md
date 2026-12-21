@@ -257,23 +257,33 @@ production (`ENFORCE_APP_CHECK=true`). Every callable returns plain JSON; errors
 Bootstrap: `functions/scripts/bootstrap-super-admin.js` (Admin SDK, run by the operator) creates the first
 super admin and default settings. There is no HTTP endpoint that can create the first admin.
 
-### Phases 2–5 — specified
+### Phases 2–3 — implemented
+
+| Function | Permission | Input | Behaviour |
+|---|---|---|---|
+| `competitionCreate` | `competitions.create` | `{competitionId?, title, slug?, description, startDate, endDate, gracePeriodHours, pricePerVoteMinor, minVoteQuantity, maxVoteQuantity, resultVisibility, categories[], featured, bankAccountId?, logoPath?, bannerPath?}` | Validates every field (end after start, ≤ 366 days, integer kobo price). Takes the `competitionSlug:` lock, re-validates uploaded images in Storage (path, type, size) and creates a `DRAFT`, with audit. Only `bank_accounts.manage` may set `bankAccountId`. |
+| `competitionUpdate` | `competitions.update` (scoped) | `{competitionId, …changed fields}` | Partial update. Price, quantity limits and start date are frozen once voting has opened. Swaps the slug lock, deletes replaced images and refreshes the public projections when the title, slug or visibility changes. |
+| `competitionSetStatus` | `.publish` / `.close` / `.archive` | `{competitionId, action}` | Actions: `publish`, `activate`, `unpublish`, `close`, `complete`, `archive`. Unpublish is refused once submissions exist, and complete while any are `PENDING`/`FLAGGED`. Returns `{status, warnings}`. |
+| `competitionDelete` | `competitions.archive` | `{competitionId}` | Only for drafts with no contestants and no submissions. |
+| `contestantCreate / Update` | `contestants.manage` (scoped) | `{competitionId, contestantId?, fullName, contestantNumber, biography, category, socialLinks, featured, photoPath?}` | Per-competition `contestantNumber:` and `contestantSlug:` locks (`-2` suffixes for duplicate names). Validates the photo, keeps `contestantCount` in step and writes the projection. |
+| `contestantSetStatus` | `contestants.manage` | `{contestantId, status}` | `ACTIVE ⇄ INACTIVE ⇄ ARCHIVED`. Inactive and archived contestants disappear from the public projection. |
+| `contestantDelete` | `contestants.manage` | `{contestantId}` | Only with 0 votes, no submissions and no ledger entries; otherwise archive. |
+| `bankAccountCreate / Update / SetStatus` | `bank_accounts.manage` | `{bankName, accountName, accountNumber (10-digit NUBAN), scope, competitionId?, label}` | Scope is fixed after creation. The current platform account cannot be deactivated. Submissions keep their own snapshot. |
+| `votingCreateSubmission` | public (anonymous auth, App Check, 15/uid + 60/IP per 10 min) | `{competitionId, contestantId, voteQuantity, consent, voter{fullName, phone, email?}, website}` | `website` is a honeypot. Checks the voting window on server time, an `ACTIVE` contestant in that competition and the quantity limits. **The amount comes only from `voteQuantity × pricePerVoteMinor`; any amount sent by the browser is ignored.** Issues a `VA-XXXX-XXXX` reference (lock, retried) and a bank snapshot; status `AWAITING_PAYMENT`, due within 48 h or by the end of the grace period. |
+| `votingSubmitPayment` | public — same anonymous uid, or the voter's phone as proof | `{submissionId, bankTransactionReference, payerName?, receiptPath?, phone?}` | Normalised `bankRef:` lock: one live submission per bank transfer. Validates the receipt under `receipts/{cid}/{sid}/`; status becomes `PENDING`; in-app notification to scoped verifiers. |
+| `votingLookupStatus` | public (20/uid, 30/IP) | `{reference, phone}` | Salted-hash, constant-time compare; generic not-found on mismatch. Never returns voter details; bank details only while awaiting payment; `FLAGGED` is shown as `PENDING`. |
+| `competitionLifecycleSweep` | scheduler (every 5 min) | — | Moves `SCHEDULED→ACTIVE→CLOSED` on server time and writes audit. Voting checks never depend on this: they recompute the phase from the dates. |
+
+### Phases 4–5 — specified
 
 | Function | Phase | Permission | Summary |
 |---|---|---|---|
-| `competitionCreate / Update` | 2 | `competitions.create` / `.update` | Validate fields, unique slug lock, dates. |
-| `competitionSetStatus` | 2 | `.publish`, `.close`, `.archive` | State machine `DRAFT→SCHEDULED→ACTIVE→CLOSED→COMPLETED→ARCHIVED`, publish/unpublish; refreshes projections. |
-| `contestantCreate / Update / SetStatus` | 2 | `contestants.manage` (scoped) | Unique number lock swap, projection write, archive instead of delete when votes exist. |
-| `votingCreateSubmission` | 3 | public (App Check, rate limit, CAPTCHA) | Server time window check, server amount, payment reference, bank snapshot. Returns bank details + reference. |
-| `votingSubmitPayment` | 3 | public, same anonymous UID | Bank reference, optional receipt path, status `PENDING`, notification to verifiers. |
-| `votingLookupStatus` | 3 | public | `{reference, phone}` → sanitised status; constant-time hash compare; rate limited. |
 | `paymentApprove` | 4 | `payments.verify` (scoped) | 16-step atomic transaction (status check, duplicate bank-ref lock, grace-period eligibility, ledger `approval_{id}`, aggregate increment, transaction doc, audit) — idempotent. |
 | `paymentReject / Flag` | 4 | `payments.verify` | Reason required; no votes; audit; notification. |
 | `voteAdjust` | 4 | `votes.adjust` | Signed ledger entry + aggregate update + audit; confirmation phrase required. |
-| `bankAccountCreate / Update` | 4 | `bank_accounts.manage` | NUBAN validation; snapshots on submissions unaffected. |
 | `resultsPublish` | 5 | `results.publish` | Requires zero unresolved pending (or explicit exclusion list) after grace period. |
 | `reportsExport` | 5 | `reports.*` | CSV/XLSX/PDF generation server-side. |
-| `scheduledCompetitionLifecycle` | 5 | scheduler (5 min) | Activates/closes competitions on server time; closing-soon notifications. |
+| closing-soon notifications | 5 | scheduler | Added to the lifecycle sweep. |
 | `scheduledNotificationDispatch` | 5 | scheduler (1 min) | Retries `PENDING/FAILED` notifications with exponential backoff; marks `DEAD` after N attempts. |
 | `scheduledReconciliation` | 5 | scheduler (daily) | Sums ledger per contestant vs `approvedVoteTotal`; writes report + alerts on mismatch. |
 
@@ -301,4 +311,9 @@ super admin and default settings. There is no HTTP endpoint that can create the 
 | Firestore rules (all collections), Storage rules, indexes | Phase 1 — done, tested |
 | Admin role system (backend) | Phase 1 — done, tested |
 | Admin login, MFA challenge/enrolment, admin management UI | Phase 1 — done; TOTP MFA cannot run on the Auth emulator (see `docs/SETUP.md`) |
-| Everything in phases 2–6 | Not started |
+| Competition, contestant and bank-account services + callables, lifecycle sweep | Phase 2 — done, tested (integration) |
+| Admin dashboard (KPIs, Chart.js charts with data tables, payment and audit activity), Competitions, Contestants, Voting Submissions (read-only, receipts), Bank Accounts, platform bank account setting | Phase 2 — done, tested (e2e) |
+| Image upload: browser compression to WebP, Storage rules, server re-validation | Phase 2 — done, tested |
+| Public site: home, competitions, competition and contestant pages (hosting rewrites), how-to-vote, terms, privacy | Phase 3 — done, tested (e2e) |
+| Voting: calculator, submission, bank details, payment proof with receipt, status lookup, resume on device | Phase 3 — done, tested (integration + e2e) |
+| Payment verification, ledger, crediting, reports, notifications dispatch, results | Phases 4–5 — not started |

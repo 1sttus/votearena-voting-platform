@@ -29,6 +29,33 @@
         </div>
       </section>
 
+      <section class="row g-3 mb-4" id="ov-kpis" aria-label="Competition statistics" hidden></section>
+
+      <section class="row g-4 mb-4" id="ov-charts" hidden>
+        <div class="col-xl-7">
+          <div class="va-card h-100">
+            <div class="va-card-header"><div><h2><i data-lucide="chart-line"></i> Vote submissions</h2><p class="small text-muted mb-0">Submissions created per day, last 14 days</p></div></div>
+            <div class="va-card-body"><div class="va-chart"><canvas id="ch-daily" role="img" aria-label="Line chart of vote submissions per day over the last 14 days"></canvas></div>
+              <details class="mt-2 small"><summary class="text-muted"><i data-lucide="table"></i> Show data table</summary><div id="ch-daily-table"></div></details></div>
+          </div>
+        </div>
+        <div class="col-xl-5">
+          <div class="va-card h-100">
+            <div class="va-card-header"><div><h2><i data-lucide="chart-column"></i> Top contestants</h2><p class="small text-muted mb-0">Approved votes</p></div></div>
+            <div class="va-card-body"><div class="va-chart"><canvas id="ch-top" role="img" aria-label="Bar chart of the contestants with the most approved votes"></canvas></div>
+              <details class="mt-2 small"><summary class="text-muted"><i data-lucide="table"></i> Show data table</summary><div id="ch-top-table"></div></details></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mb-4" id="ov-payments-section" hidden>
+        <div class="va-card">
+          <div class="va-card-header"><h2><i data-lucide="receipt"></i> Recent payment activity</h2>
+            <a class="btn btn-soft btn-sm" href="/admin/submissions">View all<i data-lucide="chevron-right"></i></a></div>
+          <div id="ov-payments"></div>
+        </div>
+      </section>
+
       <section class="row g-3 mb-4" id="ov-stats" aria-label="Administrator statistics" hidden></section>
 
       <div class="row g-4">

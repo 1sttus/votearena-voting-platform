@@ -4,38 +4,89 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VoteArena — Every Vote Counts. Every Contestant Matters.</title>
-  <meta name="description" content="VoteArena is a multi-competition digital voting platform with verified, transparent results.">
+  <meta name="description" content="VoteArena is a multi-competition digital voting platform. Every vote is backed by a verified payment.">
+  <meta name="theme-color" content="#060d1f">
   <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
   <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
   <link rel="stylesheet" href="/assets/css/votearena.css">
 </head>
 <body>
-  <header class="va-public-nav">
-    <nav class="container d-flex align-items-center justify-content-between py-3" aria-label="Main">
-      <a href="/" class="va-brand text-white"><span class="va-brand-mark"><i data-lucide="vote"></i></span><span>Vote<span class="accent">Arena</span></span></a>
-    </nav>
-  </header>
-  <main>
+  <header id="va-header" class="va-public-nav"><div class="container py-3"><a href="/" class="va-brand text-white"><span>VoteArena</span></a></div></header>
+  <main id="main">
     <section class="va-hero">
       <div class="container position-relative">
-        <span class="va-badge va-badge-gold mb-3"><i data-lucide="sparkles"></i>Launching soon</span>
-        <h1 class="mb-4">Every Vote Counts.<br><span class="va-gold-text">Every Contestant Matters.</span></h1>
-        <p class="lead mb-5">Pageants, awards and talent shows run on one trusted platform. Every vote is backed by a verified payment and counted in a permanent ledger.</p>
-        <div class="row g-3" style="max-width:52rem">
-          <div class="col-md-4"><div class="d-flex gap-2 text-white-50"><i data-lucide="badge-check" class="text-warning mt-1"></i><div><strong class="text-white d-block">Verified votes</strong>Credited only after payment approval.</div></div></div>
-          <div class="col-md-4"><div class="d-flex gap-2 text-white-50"><i data-lucide="trophy" class="text-warning mt-1"></i><div><strong class="text-white d-block">Many competitions</strong>Each with its own rules and results.</div></div></div>
-          <div class="col-md-4"><div class="d-flex gap-2 text-white-50"><i data-lucide="shield-check" class="text-warning mt-1"></i><div><strong class="text-white d-block">Audited</strong>Every administrative action is logged.</div></div></div>
+        <div class="row align-items-center g-5">
+          <div class="col-lg-7">
+            <span class="va-badge va-badge-gold mb-3"><i data-lucide="sparkles"></i>Verified digital voting</span>
+            <h1 class="mb-4">Every Vote Counts.<br><span class="va-gold-text">Every Contestant Matters.</span></h1>
+            <p class="lead mb-4">Pageants, awards and talent shows on one trusted platform. Every vote is backed by a verified bank payment and counted in a permanent ledger.</p>
+            <div class="d-flex flex-wrap gap-2 mb-5">
+              <a class="btn btn-gold btn-lg" href="/competitions?filter=OPEN"><i data-lucide="vote"></i>Vote now</a>
+              <a class="btn btn-outline-light btn-lg" href="/how-to-vote"><i data-lucide="circle-help"></i>How voting works</a>
+            </div>
+            <div class="va-hero-stats" id="hm-stats" aria-label="Platform statistics">
+              <div><strong data-stat="competitions">—</strong><span>Competitions</span></div>
+              <div><strong data-stat="contestants">—</strong><span>Contestants</span></div>
+              <div><strong data-stat="votes">—</strong><span>Verified votes</span></div>
+            </div>
+          </div>
+          <div class="col-lg-5 d-none d-lg-block">
+            <div class="d-grid gap-3">
+              <div class="d-flex gap-3 text-white-50"><i data-lucide="badge-check" class="text-warning mt-1"></i><div><strong class="text-white d-block">Verified votes only</strong>Votes are credited only after an administrator confirms your payment.</div></div>
+              <div class="d-flex gap-3 text-white-50"><i data-lucide="trophy" class="text-warning mt-1"></i><div><strong class="text-white d-block">Many competitions</strong>Each with its own rules, prices and results.</div></div>
+              <div class="d-flex gap-3 text-white-50"><i data-lucide="shield-check" class="text-warning mt-1"></i><div><strong class="text-white d-block">Transparent and audited</strong>Every administrative action is permanently logged.</div></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
+
+    <section class="va-section" id="hm-active-section">
+      <div class="container">
+        <div class="va-section-head"><div><div class="va-eyebrow">Voting now</div><h2>Featured competitions</h2></div>
+          <a class="btn btn-soft" href="/competitions?filter=OPEN">All open competitions<i data-lucide="arrow-right"></i></a></div>
+        <div class="row g-4" id="hm-active"></div>
+      </div>
+    </section>
+
+    <section class="va-section pt-0" id="hm-contestants-section" hidden>
+      <div class="container">
+        <div class="va-section-head"><div><div class="va-eyebrow">Spotlight</div><h2>Featured contestants</h2></div></div>
+        <div class="row g-4" id="hm-contestants"></div>
+      </div>
+    </section>
+
+    <section class="va-section bg-white border-top border-bottom">
+      <div class="container">
+        <div class="va-section-head"><div><div class="va-eyebrow">Simple and secure</div><h2>How to vote</h2></div>
+          <a class="btn btn-soft" href="/how-to-vote">Full guide<i data-lucide="arrow-right"></i></a></div>
+        <div class="row g-4">
+          <div class="col-md-6 col-lg-3"><div class="va-step"><div class="va-step-num">1</div><div><h3 class="h6">Choose a contestant</h3><p class="small text-muted mb-0">Open a competition and pick who you want to support.</p></div></div></div>
+          <div class="col-md-6 col-lg-3"><div class="va-step"><div class="va-step-num">2</div><div><h3 class="h6">Pick your votes</h3><p class="small text-muted mb-0">Choose how many votes. We calculate the exact amount and give you a payment reference.</p></div></div></div>
+          <div class="col-md-6 col-lg-3"><div class="va-step"><div class="va-step-num">3</div><div><h3 class="h6">Transfer and confirm</h3><p class="small text-muted mb-0">Pay by bank transfer, then submit your transaction reference and receipt.</p></div></div></div>
+          <div class="col-md-6 col-lg-3"><div class="va-step"><div class="va-step-num">4</div><div><h3 class="h6">Votes are credited</h3><p class="small text-muted mb-0">Once your payment is verified, your votes count. Track it anytime.</p></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="va-section" id="hm-upcoming-section" hidden>
+      <div class="container">
+        <div class="va-section-head"><div><div class="va-eyebrow">Coming soon</div><h2>Upcoming competitions</h2></div>
+          <a class="btn btn-soft" href="/competitions?filter=UPCOMING">See all<i data-lucide="arrow-right"></i></a></div>
+        <div class="row g-4" id="hm-upcoming"></div>
+      </div>
+    </section>
+
+    <section class="va-section pt-0" id="hm-completed-section" hidden>
+      <div class="container">
+        <div class="va-section-head"><div><div class="va-eyebrow">Results</div><h2>Recently completed</h2></div>
+          <a class="btn btn-soft" href="/competitions?filter=COMPLETED">See all<i data-lucide="arrow-right"></i></a></div>
+        <div class="row g-4" id="hm-completed"></div>
+      </div>
+    </section>
   </main>
-  <footer class="va-public-footer py-4">
-    <div class="container d-flex flex-column flex-md-row justify-content-between gap-2 small">
-      <span>© <span id="year"></span> <span id="platform-name">VoteArena</span>. All rights reserved.</span>
-      <span id="support"></span>
-      <a href="/admin/login">Administrator sign in</a>
-    </div>
-  </footer>
-  <script type="module" src="/assets/js/pages/home.js"></script>
+  <footer id="va-footer"></footer>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/public/home.js"></script>
 </body>
 </html>

@@ -58,7 +58,7 @@ body {
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.005em;
 }
-h1, h2, h3, h4, h5, .va-display { letter-spacing: -0.025em; font-weight: 800; color: var(--va-navy-900); }
+h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6, .va-display { letter-spacing: -0.025em; font-weight: 800; color: var(--va-navy-900); }
 .text-muted, .va-muted { color: var(--va-muted) !important; }
 [data-lucide] { width: 1.1em; height: 1.1em; stroke-width: 2; vertical-align: -0.15em; flex-shrink: 0; }
 :focus-visible { outline: 3px solid rgba(16, 185, 129, 0.45); outline-offset: 2px; }
@@ -203,3 +203,86 @@ h1, h2, h3, h4, h5, .va-display { letter-spacing: -0.025em; font-weight: 800; co
 .va-public-footer a:hover { color: #fff; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ==========================================================================
+   Phase 2 — admin management screens
+   ========================================================================== */
+.va-chart { position: relative; height: 260px; }
+.va-thumb { width: 2.75rem; height: 2.75rem; border-radius: .6rem; object-fit: cover; background: var(--va-ivory-200); flex-shrink: 0; display: grid; place-items: center; color: var(--va-muted); font-weight: 800; font-size: .8rem; }
+.va-thumb-lg { width: 6rem; height: 6rem; border-radius: var(--va-radius); }
+.va-upload { border: 1.5px dashed #d7d0bd; border-radius: var(--va-radius); padding: .9rem; display: flex; gap: .9rem; align-items: center; background: #fff; }
+.va-upload img { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: .6rem; background: var(--va-ivory-200); }
+.va-upload .progress { height: .35rem; }
+.va-kv { display: grid; grid-template-columns: minmax(8rem, 38%) 1fr; gap: .45rem 1rem; margin: 0; }
+.va-kv dt { color: var(--va-muted); font-weight: 600; font-size: .85rem; }
+.va-kv dd { margin: 0; font-weight: 600; word-break: break-word; }
+.va-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.va-table td .va-row-title { font-weight: 700; color: var(--va-navy-900); }
+.va-section-title { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; color: var(--va-muted); margin: 1.25rem 0 .6rem; }
+
+/* ==========================================================================
+   Phase 3 — public site
+   ========================================================================== */
+.va-public-nav .nav-link { color: #cbd5e1; font-weight: 700; padding: .5rem .85rem; border-radius: var(--va-radius-sm); }
+.va-public-nav .nav-link:hover, .va-public-nav .nav-link.active { color: #fff; background: rgba(255,255,255,.07); }
+.va-public-nav .navbar-toggler { border-color: rgba(255,255,255,.2); color: #fff; }
+.va-section { padding: 4rem 0; }
+.va-section-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.75rem; flex-wrap: wrap; }
+.va-section-head h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); }
+.va-eyebrow { font-size: .78rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; color: var(--va-gold-600); margin-bottom: .35rem; }
+.va-comp-card { display: flex; flex-direction: column; height: 100%; background: #fff; border: 1px solid var(--va-border); border-radius: var(--va-radius-lg); overflow: hidden; box-shadow: var(--va-shadow-sm); transition: transform .2s var(--va-ease), box-shadow .2s var(--va-ease); color: inherit; text-decoration: none; }
+.va-comp-card:hover { transform: translateY(-3px); box-shadow: var(--va-shadow); color: inherit; }
+.va-comp-card .cover { aspect-ratio: 16/8; background: linear-gradient(135deg, var(--va-navy-800), var(--va-navy-950)); position: relative; overflow: hidden; }
+.va-comp-card .cover img { width: 100%; height: 100%; object-fit: cover; }
+.va-comp-card .cover .va-badge { position: absolute; top: .75rem; left: .75rem; }
+.va-comp-card .cover .logo { position: absolute; bottom: -1.4rem; right: 1rem; width: 3.4rem; height: 3.4rem; border-radius: .9rem; border: 3px solid #fff; background: #fff; object-fit: cover; box-shadow: var(--va-shadow-sm); }
+.va-comp-card .body { padding: 1.25rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+.va-comp-card h3 { font-size: 1.15rem; margin: 0; }
+.va-comp-card .meta { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .85rem; color: var(--va-muted); margin-top: auto; }
+.va-contestant-card { background: #fff; border: 1px solid var(--va-border); border-radius: var(--va-radius-lg); overflow: hidden; height: 100%; display: flex; flex-direction: column; box-shadow: var(--va-shadow-sm); transition: transform .2s var(--va-ease), box-shadow .2s var(--va-ease); }
+.va-contestant-card:hover { transform: translateY(-3px); box-shadow: var(--va-shadow); }
+.va-contestant-card .photo { aspect-ratio: 4/5; background: var(--va-ivory-200); position: relative; display: grid; place-items: center; color: var(--va-muted); font-size: 2.5rem; font-weight: 800; }
+.va-contestant-card .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.va-contestant-card .num { position: absolute; top: .65rem; left: .65rem; background: rgba(6,13,31,.82); color: #fff; font-weight: 800; border-radius: .5rem; padding: .15rem .55rem; font-size: .85rem; }
+.va-contestant-card .rank { position: absolute; top: .65rem; right: .65rem; background: var(--va-gold-gradient); color: var(--va-navy-900); font-weight: 800; border-radius: .5rem; padding: .15rem .55rem; font-size: .85rem; }
+.va-contestant-card .body { padding: 1rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+.va-contestant-card h3 { font-size: 1.02rem; margin: 0; }
+.va-comp-hero { position: relative; color: #e2e8f0; background: var(--va-navy-950); overflow: hidden; }
+.va-comp-hero .banner { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: .35; }
+.va-comp-hero .banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6,13,31,.3) 0%, rgba(6,13,31,.92) 100%); }
+.va-comp-hero .inner { position: relative; padding-top: 4rem; padding-bottom: 3rem; }
+.va-comp-hero h1 { color: #fff; font-size: clamp(2rem, 4.5vw, 3.2rem); }
+.va-comp-hero .logo { width: 5rem; height: 5rem; border-radius: 1.1rem; object-fit: cover; border: 3px solid rgba(255,255,255,.85); background: #fff; }
+.va-countdown { display: flex; gap: .6rem; }
+.va-countdown div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); border-radius: .8rem; padding: .55rem .75rem; min-width: 4.2rem; text-align: center; }
+.va-countdown strong { display: block; font-size: 1.6rem; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.va-countdown span { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: #94a3b8; }
+.va-hero-stats { display: flex; gap: 2rem; flex-wrap: wrap; }
+.va-hero-stats strong { display: block; color: #fff; font-size: 1.5rem; font-weight: 800; }
+.va-hero-stats span { font-size: .8rem; color: #94a3b8; }
+.va-step { display: flex; gap: 1rem; }
+.va-step-num { width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--va-gold-gradient); color: var(--va-navy-900); flex-shrink: 0; }
+.va-stepper { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
+.va-stepper li { flex: 1; list-style: none; padding-top: .6rem; border-top: 4px solid var(--va-border); font-size: .8rem; font-weight: 700; color: var(--va-muted); }
+.va-stepper li.done { border-color: var(--va-emerald-500); color: var(--va-emerald-700); }
+.va-stepper li.current { border-color: var(--va-gold-500); color: var(--va-navy-900); }
+.va-stepper ol { padding: 0; }
+.va-total { background: var(--va-navy-950); color: #e2e8f0; border-radius: var(--va-radius); padding: 1.1rem 1.25rem; }
+.va-total strong { color: #fff; font-size: 1.9rem; font-variant-numeric: tabular-nums; }
+.va-qty { display: flex; align-items: stretch; }
+.va-qty input { text-align: center; font-weight: 800; font-size: 1.25rem; max-width: 9rem; }
+.va-bank { background: #fff; border: 2px solid var(--va-gold-400); border-radius: var(--va-radius); padding: 1.25rem; }
+.va-bank .acct { font-size: 1.6rem; font-weight: 800; letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--va-navy-900); }
+.va-ref { font-size: 1.5rem; font-weight: 800; letter-spacing: .08em; color: var(--va-navy-900); }
+.va-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+.va-leader-row { display: flex; align-items: center; gap: .9rem; padding: .7rem 1rem; border-bottom: 1px solid var(--va-border); }
+.va-leader-row:last-child { border-bottom: 0; }
+.va-leader-pos { width: 2rem; font-weight: 800; color: var(--va-navy-700); text-align: center; }
+.va-leader-bar { height: .4rem; border-radius: 1rem; background: var(--va-emerald-100); overflow: hidden; }
+.va-leader-bar > div { height: 100%; background: var(--va-emerald-600); border-radius: 1rem; }
+.va-prose { max-width: 48rem; }
+.va-prose h2 { font-size: 1.35rem; margin-top: 2rem; }
+.va-filter-pills .btn { border-radius: 2rem; }
+.va-filter-pills .btn.active { background: var(--va-navy-900); color: #fff; border-color: var(--va-navy-900); }
+/* .navbar zeroes horizontal padding, which would cancel the .container gutter on small screens. */
+.va-public-nav .navbar.container { padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5); padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5); }

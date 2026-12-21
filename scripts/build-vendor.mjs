@@ -30,7 +30,7 @@ export {
 } from 'firebase/auth';
 export {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, query, where, orderBy,
-  limit, startAfter, documentId, getCountFromServer, Timestamp,
+  limit, startAfter, documentId, getCountFromServer, getAggregateFromServer, sum, Timestamp,
 } from 'firebase/firestore';
 export { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
 export { getStorage, connectStorageEmulator, ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
@@ -49,6 +49,18 @@ await build({
   outfile: path.join(out, 'qrcode.js'), logLevel: 'warning',
 });
 
+// Chart.js (admin dashboard), tree-shaken to the controllers the dashboard uses.
+await build({
+  stdin: {
+    contents: `import { Chart, LineController, BarController, LineElement, BarElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip } from 'chart.js';
+Chart.register(LineController, BarController, LineElement, BarElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip);
+export { Chart };`,
+    resolveDir: root, sourcefile: 'chart-entry.js',
+  },
+  bundle: true, format: 'esm', minify: true, target: 'es2020', legalComments: 'none',
+  outfile: path.join(out, 'chart.js'), logLevel: 'warning',
+});
+
 await cp(nm('bootstrap/dist/css/bootstrap.min.css'), path.join(out, 'bootstrap.min.css'));
 await cp(nm('bootstrap/dist/js/bootstrap.bundle.min.js'), path.join(out, 'bootstrap.bundle.min.js'));
 // Lucide icons used by the UI (PascalCase export names). Referenced in HTML as data-lucide="kebab-name".
@@ -57,7 +69,11 @@ const ICONS = [
   'RotateCcw', 'Link', 'Copy', 'Search', 'Eye', 'EyeOff', 'KeyRound', 'Lock', 'Mail', 'TriangleAlert', 'CircleCheck',
   'Info', 'LoaderCircle', 'Trophy', 'Vote', 'ChevronRight', 'ChevronLeft', 'Smartphone', 'User', 'RefreshCw', 'Crown',
   'BadgeCheck', 'ScrollText', 'ArrowLeft', 'Inbox', 'Fingerprint', 'Building2', 'Trash2', 'Save', 'ShieldAlert',
-  'Sparkles', 'CircleX', 'Clock',
+  'Sparkles', 'CircleX', 'Clock', 'Calendar', 'CalendarClock', 'Image', 'Upload', 'Banknote', 'Wallet', 'Receipt',
+  'Phone', 'Share2', 'Filter', 'Star', 'Medal', 'Timer', 'ExternalLink', 'CircleDollarSign', 'ListChecks', 'CreditCard',
+  'Hash', 'Archive', 'Play', 'Square', 'Globe', 'UserPlus', 'UserCheck', 'UserX', 'ChartColumn', 'ChartLine',
+  'AtSign', 'Music2', 'Camera', 'Video', 'Award', 'ArrowRight', 'Check', 'FileText', 'Hourglass',
+  'MessageCircle', 'CircleHelp', 'Landmark', 'Send', 'History', 'MonitorSmartphone', 'Flag', 'CircleSlash', 'Table',
 ];
 await build({
   stdin: {

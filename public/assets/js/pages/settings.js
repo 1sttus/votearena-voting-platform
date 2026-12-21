@@ -7,7 +7,7 @@ import { emptyState, errorState } from '../ui/states.js';
 import { toast } from '../ui/toast.js';
 import { confirmDialog } from '../ui/modal.js';
 import { renderIcons } from '../../vendor/icons.js';
-import { doc, getDoc } from '../../vendor/firebase.js';
+import { doc, getDoc, getDocs, collection, query, where } from '../../vendor/firebase.js';
 
 let session;
 let loaded = { public: {}, global: {} };
@@ -29,8 +29,11 @@ try {
 
 async function load() {
   const form = $('#set-form');
-  form.querySelectorAll('input,button').forEach((i) => { i.disabled = true; });
+  form.querySelectorAll('input,button,select').forEach((i) => { i.disabled = true; });
   try {
+    const banks = await getDocs(query(collection(db, 'bank_accounts'), where('scope', '==', 'PLATFORM'), where('status', '==', 'ACTIVE')));
+    const sel = $('#s-platform-bank');
+    banks.docs.forEach((d) => sel.add(new Option(`${d.get('bankName')} · ${d.get('accountNumber')} (${d.get('label') || d.get('accountName')})`, d.id)));
     const [p, g] = await Promise.all([getDoc(doc(db, 'platform_settings', 'public')), getDoc(doc(db, 'platform_settings', 'global'))]);
     loaded = { public: p.exists() ? p.data() : {}, global: g.exists() ? g.data() : {} };
     fill();
@@ -40,7 +43,7 @@ async function load() {
     $('#set-retry').addEventListener('click', () => window.location.reload());
     return;
   }
-  form.querySelectorAll('input,button').forEach((i) => { i.disabled = false; });
+  form.querySelectorAll('input,button,select').forEach((i) => { i.disabled = false; });
 }
 
 function fill() {
@@ -52,6 +55,10 @@ function fill() {
   f.supportPhone.value = pub.supportPhone || '';
   const mode = loaded.global.bankAccountMode || 'PLATFORM';
   $$('input[name="bankAccountMode"]', f).forEach((r) => { r.checked = r.value === mode; });
+  const sel = $('#s-platform-bank');
+  const current = loaded.global.platformBankAccountId || '';
+  if (current && ![...sel.options].some((o) => o.value === current)) sel.add(new Option('(inactive account)', current));
+  sel.value = current;
   const required = (loaded.global.security && loaded.global.security.mfaRequiredRoles) || [];
   $('#s-mfa-roles').innerHTML = Object.entries(session.roleLabels).map(([k, label]) => html`
     <div class="form-check"><input class="form-check-input" type="checkbox" name="mfaRequiredRoles" value="${k}" id="mfa-${k}" ${required.includes(k) ? raw('checked') : ''}>
@@ -85,6 +92,7 @@ async function save(e) {
     },
     global: {
       bankAccountMode: $$('input[name="bankAccountMode"]:checked', f)[0]?.value || 'PLATFORM',
+      platformBankAccountId: f.platformBankAccountId.value || null,
       security: { mfaRequiredRoles },
     },
   };

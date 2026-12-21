@@ -14,19 +14,30 @@ Stack: HTML5 · Bootstrap 5 · vanilla ES modules · Lucide icons · Firebase Au
 
 | Phase | Scope | State |
 |---|---|---|
-| **1** | Project setup, Firebase config, authentication & MFA, Firestore schema, admin role system, security rules, indexes, tests | **Done — 77 automated tests passing** |
-| 2 | Admin dashboard, competition CRUD, contestant CRUD, image upload | Not started |
-| 3 | Public website, voting calculator, payment submission | Not started |
+| **1** | Project setup, Firebase config, authentication & MFA, Firestore schema, admin role system, security rules, indexes, tests | **Done** |
+| **2** | Admin dashboard (KPIs, charts, activity), competition CRUD + lifecycle, contestant CRUD, image upload with in-browser compression, bank accounts | **Done** |
+| **3** | Public website, competition and contestant pages, voting calculator, payment submission, status lookup | **Done** |
 | 4 | Payment verification, vote ledger, aggregation, duplicate prevention | Not started |
 | 5 | Leaderboards, reports & exports, analytics, notifications, competition closing | Not started |
 | 6 | Security audit, performance, deployment hardening | Not started |
 
-What works today: administrator sign-in (with TOTP two-step verification on a real project), a
-session guard, the dashboard overview with live statistics and audit activity, full administrator
-management (create, edit role/scope/permissions, suspend, reactivate, password-setup links), platform
-settings (public profile, MFA policy, bank-account mode), account security (MFA enrolment, password
-change), and security rules for every collection the platform will use. **The public voting site,
-competitions, contestants and payments are not built yet.**
+All phases so far are covered by **118 automated tests** (33 unit, 23 rules, 47 integration, 15 browser).
+
+What works today:
+
+- **Administrators:** sign-in (with TOTP two-step verification on a real project) and a scoped dashboard
+  (KPIs, a submissions trend chart, top contestants, recent payments and audit activity). They can
+  manage competitions (create, edit, logo and banner upload, publish, open early, unpublish, close,
+  complete, archive, delete drafts) and contestants (photo, unique number, bio, socials, activate,
+  deactivate, archive, delete when unused). They can also view vote submissions with receipts, manage
+  bank accounts, other administrators, platform settings and account security.
+- **The public:** a homepage with live statistics, a competition listing with filters, competition
+  pages (countdown, contestants, leaderboard or totals per the visibility setting) and contestant
+  profiles. Voters choose their votes in a calculator, and the server sets the amount and issues a
+  payment reference with bank details. They then submit a bank transaction reference and an optional
+  receipt, and can look up their status with their reference and phone number.
+- **Not built yet:** payment approval and rejection, the vote ledger and crediting (Phase 4). Vote
+  submissions stay `PENDING` until then. No vote is ever credited without approval.
 
 ## Quick start (local, no Firebase account needed)
 
@@ -36,10 +47,11 @@ Requirements: Node.js 22+, **Java 25+** (required by firebase-tools 16 for the e
 ```bash
 npm install          # also installs functions/ dependencies
 npm run emulators    # builds assets, starts Auth/Firestore/Functions/Storage/Hosting emulators
-npm run seed         # in a second terminal: creates dev admins + two draft competitions
+npm run seed         # in a second terminal: dev admins, a bank account, 3 competitions, 9 contestants, sample votes
 ```
 
-Open http://127.0.0.1:5000/admin/login and sign in as `super@votearena.test`,
+Open http://127.0.0.1:5000 for the public site (vote in “Miss Delta 2027”), and
+http://127.0.0.1:5000/admin/login to sign in as `super@votearena.test`,
 `verifier@votearena.test` or `manager@votearena.test` — password `VoteArena!Dev2026`.
 The Emulator UI is at http://127.0.0.1:4000.
 
@@ -56,10 +68,10 @@ npm test               # unit + emulator
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `functions/test/` | 24 | Permission matrix, grant limits, scope, validation (email, NG phone, IDs), amount calculation, bank-reference normalisation, rate-limit window, audit redaction |
+| `functions/test/` | 33 | Permission matrix, grant limits, scope, validation (email, NG phone, IDs), amount calculation, bank-reference normalisation, rate-limit window, audit redaction |
 | `tests/rules/` | 23 | Public read limits, no client writes (incl. vote totals and ledger), scoped admin reads, suspension, MFA enforcement in rules, notifications, Storage image/receipt upload rules |
-| `tests/integration/` | 23 | Bootstrap, unauthenticated/non-admin/anonymous denial, MFA enforcement, admin create/promote/update/suspend/reactivate, last-super-admin guard, self-change guard, orphan-user compensation, settings + MFA policy recompute, audit entries, rate limiting |
-| `tests/e2e/` | 7 | Login redirect, invalid login, live dashboard stats, create + suspend admin in the UI, suspended login refused, role-restricted navigation |
+| `tests/integration/` | 47 | Competitions (validation, slug lock, branding upload, scope, money rules frozen once open, lifecycle, delete rules); contestants (unique numbers and slugs per competition, photos, status, projections per visibility mode); bank accounts; voting (server-side amount ignoring browser values, time window, inactive or cross-competition contestants, quantity bounds, payment proof ownership, receipt validation, duplicate bank references, verifier notifications, status lookup without data leaks, lifecycle sweep). Plus Phase 1: bootstrap, unauthenticated/non-admin/anonymous denial, MFA enforcement, admin create/promote/update/suspend/reactivate, last-super-admin guard, self-change guard, orphan-user compensation, settings + MFA policy recompute, audit entries, rate limiting |
+| `tests/e2e/` | 15 | Phase 1 admin flows; dashboard KPIs and charts; create a competition with a logo, add a contestant with a photo, field-level duplicate-number error, publish; manager scope; homepage; drafts not public; competition and contestant pages; full mobile vote (calculator → reference → receipt upload → status lookup); verifier sees the receipt |
 
 ## Repository layout
 

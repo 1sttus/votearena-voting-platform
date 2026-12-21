@@ -50,7 +50,9 @@
                   <label class="form-check-label" for="s-bank-platform"><strong>One central account</strong> for the whole platform</label></div>
                 <div class="form-check"><input class="form-check-input" type="radio" name="bankAccountMode" id="s-bank-per" value="PER_COMPETITION">
                   <label class="form-check-label" for="s-bank-per"><strong>A separate account per competition</strong></label></div>
-                <div class="form-text">Bank accounts themselves are added on the Bank Accounts page (Phase 4). Existing submissions keep a snapshot of the account they were shown.</div>
+                <label class="form-label mt-3" for="s-platform-bank">Platform payment account</label>
+                <select class="form-select" id="s-platform-bank" name="platformBankAccountId"><option value="">— Not set —</option></select>
+                <div class="form-text">Used for every competition in central mode, and as the fallback when a competition has no account of its own. Add accounts on the <a href="/admin/bank-accounts">Bank Accounts</a> page. Existing submissions keep a snapshot of the account they were shown.</div>
               </div>
             </div>
           </section>

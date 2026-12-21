@@ -11,8 +11,13 @@ import { renderIcons } from '../../vendor/icons.js';
 const NAV = [
   { section: 'Overview' },
   { id: 'overview', href: '/admin/', icon: 'layout-dashboard', label: 'Dashboard Overview' },
+  { section: 'Competitions' },
+  { id: 'competitions', href: '/admin/competitions', icon: 'trophy', label: 'Competitions', permission: 'competitions.read' },
+  { id: 'contestants', href: '/admin/contestants', icon: 'users', label: 'Contestants', permission: 'contestants.read' },
+  { id: 'submissions', href: '/admin/submissions', icon: 'receipt', label: 'Voting Submissions', permission: 'submissions.read' },
   { section: 'Platform' },
-  { id: 'administrators', href: '/admin/administrators', icon: 'users', label: 'Administrators', permission: 'admins.manage' },
+  { id: 'bank-accounts', href: '/admin/bank-accounts', icon: 'landmark', label: 'Bank Accounts', permission: 'bank_accounts.read' },
+  { id: 'administrators', href: '/admin/administrators', icon: 'user-check', label: 'Administrators', permission: 'admins.manage' },
   { id: 'settings', href: '/admin/settings', icon: 'settings', label: 'Platform Settings', permission: 'settings.manage' },
   { section: 'Account' },
   { id: 'security', href: '/admin/security', icon: 'shield-check', label: 'Account Security' },
@@ -90,7 +95,8 @@ export function bootError(err) {
   if (!boot) return;
   boot.innerHTML = `<div class="va-card" style="max-width:28rem"><div class="va-state error" role="alert">
     <div class="va-state-icon"><i data-lucide="triangle-alert"></i></div><h3>Unable to load the dashboard</h3>
-    <p></p><button class="btn btn-primary" onclick="location.reload()"><i data-lucide="refresh-cw"></i>Retry</button></div></div>`;
+    <p></p><button class="btn btn-primary" type="button" data-reload><i data-lucide="refresh-cw"></i>Retry</button></div></div>`;
   boot.querySelector('p').textContent = (err && err.message) || 'Unexpected error.';
+  boot.querySelector('[data-reload]').addEventListener('click', () => window.location.reload());
   renderIcons(boot);
 }

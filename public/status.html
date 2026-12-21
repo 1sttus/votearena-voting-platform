@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check vote status · VoteArena</title>
+  <meta name="description" content="Check the verification status of your VoteArena vote with your payment reference and phone number.">
+  <meta name="theme-color" content="#060d1f">
+  <link rel="stylesheet" href="/assets/vendor/fonts/manrope/manrope.css">
+  <link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/assets/css/votearena.css">
+</head>
+<body>
+  <header id="va-header" class="va-public-nav"><div class="container py-3"><a href="/" class="va-brand text-white"><span>VoteArena</span></a></div></header>
+  <main id="main">
+    <section class="va-section pt-4 pt-md-5">
+      <div class="container" style="max-width:40rem">
+        <div class="va-eyebrow">Track your vote</div>
+        <h1 class="h2 mb-2">Check vote status</h1>
+        <p class="text-muted">Enter the payment reference you received and the phone number you used when voting.</p>
+        <div class="va-card"><div class="va-card-body">
+          <form id="st-form" novalidate>
+            <div class="mb-3"><label class="form-label" for="st-ref">Payment reference</label>
+              <input class="form-control va-mono text-uppercase" id="st-ref" name="reference" required placeholder="VA-XXXX-XXXX" maxlength="20" autocomplete="off">
+              <div class="invalid-feedback">Enter your payment reference.</div></div>
+            <div class="mb-3"><label class="form-label" for="st-phone">Phone number</label>
+              <input class="form-control" id="st-phone" name="phone" type="tel" required placeholder="0803 123 4567" maxlength="20" autocomplete="tel">
+              <div class="invalid-feedback">Enter the phone number you voted with.</div></div>
+            <button class="btn btn-primary w-100" id="st-submit" type="submit"><i data-lucide="search"></i>Check status</button>
+          </form>
+        </div></div>
+        <div id="st-result" class="mt-4" aria-live="polite"></div>
+        <div id="st-recent" class="mt-4"></div>
+      </div>
+    </section>
+  </main>
+  <footer id="va-footer"></footer>
+  <script src="/assets/vendor/bootstrap.bundle.min.js" defer></script>
+  <script type="module" src="/assets/js/public/status.js"></script>
+</body>
+</html>

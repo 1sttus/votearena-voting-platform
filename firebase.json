@@ -20,7 +20,10 @@
     "trailingSlash": false,
     "predeploy": ["npm run build"],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [],
+    "rewrites": [
+      { "source": "/competition/*/contestant/*", "destination": "/contestant.html" },
+      { "source": "/competition/*", "destination": "/competition.html" }
+    ],
     "headers": [
       {
         "source": "**",

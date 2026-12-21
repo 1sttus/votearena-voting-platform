@@ -62,8 +62,57 @@ Every one of these actions is recorded in the audit log with who did it and what
 ## Platform settings
 
 Public profile (name, tagline, support contacts shown on the public site), the roles that must use
-two-step verification, and whether payments go to one central bank account or one per competition.
+two-step verification, whether payments go to one central bank account or one per competition, and
+the platform payment account.
 Changing the MFA policy updates every administrator immediately.
+
+## Bank accounts (Super Administrators)
+
+**Bank Accounts** holds the accounts voters pay into: bank name, the 10-digit account number and
+the account name. Never enter online-banking usernames, passwords, PINs or tokens. Choose the
+platform-wide account in **Platform Settings → Platform payment account**. Competitions cannot be voted
+on until an active account resolves for them. Each vote submission keeps a copy of the account it was
+shown, so editing or deactivating an account never changes instructions already given to voters.
+
+## Competitions
+
+1. **Competitions → New competition.** Fill in the title (the public URL is generated from it unless
+   you set one), the description, the voting start and end in your local time, and the grace period.
+   The grace period lets voters who already have a reference submit payment proof after voting
+   ends. Also set the price per vote in naira, the minimum and maximum votes per order, how results
+   are shown publicly, the categories, and the logo and banner. Images are resized in your browser
+   before upload.
+2. A new competition is a **Draft** and invisible to the public. Add contestants, then choose
+   **Status → Publish**. If the start time has passed, voting opens immediately. Otherwise the
+   competition shows as *Upcoming* with a countdown, and opens automatically. **Open voting now**
+   starts it early.
+3. Once voting has opened, the price, vote limits and start date are locked. The end date, texts,
+   images and result visibility can still change.
+4. **Close voting** stops new votes at once. **Mark completed** requires every submitted payment to be
+   resolved. **Archive** makes it read-only. **Unpublish** is only possible before anyone has voted.
+   Only drafts with no contestants can be deleted.
+
+Result visibility: *Live leaderboard* (totals and ranks), *Live vote totals* or *Vote totals only*
+(totals without ranks), *Hidden* (nothing until results are announced). Only verified votes are ever
+counted.
+
+## Contestants
+
+**Contestants** → choose the competition → **Add contestant**. Numbers are unique within a
+competition. If two contestants share a name, the second one's public URL gets `-2`. **Deactivate**
+hides a contestant from the public and stops new votes while keeping existing votes. **Archive**
+retires them. Contestants can only be deleted while they have no votes and no vote submissions.
+
+Competition Managers can do all of this, and edit competition details, for the competitions assigned to
+them. They cannot create, publish or close competitions or assign bank accounts.
+
+## Voting submissions
+
+**Voting Submissions** lists every vote request with its payment reference, voter, contestant, votes,
+amount and status. The list can be filtered by competition and status. **View** shows the full
+record, including the bank transaction reference and the uploaded receipt. Approving and rejecting
+payments arrives with the Payment Verification Centre (Phase 4). Until then, submissions stay
+*Pending verification* and no votes are credited.
 
 ## Recovering access
 
