@@ -68,6 +68,11 @@ Then open:
 Press **Ctrl+C** to stop. Your local data is saved in `.emulator-data/` and reloaded next time; delete that
 folder to start again with fresh demo data.
 
+**“Incorrect email or password” on the admin login?** Stop with Ctrl+C and run `npm run dev` again. Each
+start now checks the three demo accounts and repairs them if the saved data is incomplete (for example when
+a save on Ctrl+C was cut short); you will see “Repaired saved data” lines in the terminal. The demo accounts
+only exist locally: they do not work on a deployed site.
+
 **Windows PowerShell:** if `npm` fails with “running scripts is disabled on this system”, type `npm.cmd`
 instead (`npm.cmd install`, `npm.cmd run dev`), or use Command Prompt. If your path contains spaces, wrap
 it in quotes: `cd "C:\Users\Your Name\votearena-voting-platform"`.

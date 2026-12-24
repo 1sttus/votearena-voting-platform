@@ -33,7 +33,7 @@ const { createContestant } = require('../src/lib/contestantService');
 const { createBankAccount } = require('../src/lib/bankAccountService');
 const { createSubmission, submitPayment } = require('../src/lib/votingService');
 
-const PASSWORD = 'VoteArena!Dev2026';
+const { DEMO_PASSWORD: PASSWORD, DEMO_ACCOUNTS } = require('./_demo-accounts');
 
 // Seed data goes through the same services as the callables, so locks, projections and audit
 // entries are created exactly as in production.
@@ -99,12 +99,7 @@ async function main() {
   const ctx = context(PROJECT);
   await ensureSettings(ctx, { noMfaPolicy: true });
   await seedData(ctx);
-  const accounts = [
-    { email: 'super@votearena.test', displayName: 'Ada Super', role: 'SUPER_ADMIN', competitionIds: [] },
-    { email: 'verifier@votearena.test', displayName: 'Victor Verifier', role: 'VERIFICATION_ADMIN', competitionIds: ['seed-comp-a'] },
-    { email: 'manager@votearena.test', displayName: 'Mona Manager', role: 'COMPETITION_MANAGER', competitionIds: ['seed-comp-b'] },
-  ];
-  for (const a of accounts) {
+  for (const a of DEMO_ACCOUNTS) {
     try {
       await createAdmin(ctx, { actor: null, input: { ...a, extraPermissions: [] }, password: PASSWORD });
       console.log(`✔ ${a.role.padEnd(20)} ${a.email}`);

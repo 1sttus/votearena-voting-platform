@@ -17,6 +17,7 @@ if (!PROJECT.startsWith('demo-')) {
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { context } = require('./_admin-context');
+const { ensureDemoAccounts, DEMO_PASSWORD } = require('./_demo-accounts');
 
 async function main() {
   const { db } = context(PROJECT);
@@ -27,6 +28,11 @@ async function main() {
     console.log('\nLoading demo data (first run)…');
     execFileSync(process.execPath, [path.join(__dirname, 'seed-emulator.js')], { stdio: 'inherit', env: process.env });
   }
+  // Make sure the three demo logins work, whatever state the saved data is in.
+  const ctx = context(PROJECT);
+  const repairs = await ensureDemoAccounts(ctx);
+  for (const r of repairs) console.log(`✔ Repaired saved data: ${r}`);
+  console.log('✔ Demo sign-in accounts checked');
   console.log(`
 ==============================================================
   VoteArena is running locally (fake project "${PROJECT}")
@@ -35,7 +41,7 @@ async function main() {
   Admin console:   http://127.0.0.1:5000/admin/login
   Emulator data:   http://127.0.0.1:4000
 
-  Sign in with any of these (password: VoteArena!Dev2026)
+  Sign in with any of these (password: ${DEMO_PASSWORD})
     super@votearena.test      Super Administrator
     verifier@votearena.test   Verification Administrator
     manager@votearena.test    Competition Manager
