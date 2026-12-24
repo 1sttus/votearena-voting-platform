@@ -11,13 +11,14 @@
     "build": "node scripts/build-vendor.mjs && node scripts/generate-web-config.mjs",
     "build:vendor": "node scripts/build-vendor.mjs",
     "build:config": "node scripts/generate-web-config.mjs",
-    "dev": "npm run build && firebase emulators:exec --ui --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data \"node functions/scripts/dev-session.js\"",
-    "emulators": "npm run build && firebase emulators:start --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data",
+    "build:local": "node scripts/build-vendor.mjs && node scripts/generate-web-config.mjs --demo",
+    "dev": "npm run build:local && firebase emulators:exec --ui --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data \"node functions/scripts/dev-session.js\"",
+    "emulators": "npm run build:local && firebase emulators:start --project demo-votearena --import=./.emulator-data --export-on-exit=./.emulator-data",
     "seed": "node functions/scripts/seed-emulator.js",
     "test": "npm run test:unit && npm run test:emulator",
     "test:unit": "npm --prefix functions test",
     "test:emulator": "firebase emulators:exec --project demo-votearena --only auth,firestore,functions,storage \"node --test --test-concurrency=1 tests/rules/*.test.js tests/integration/*.test.js\"",
-    "test:e2e": "npm run build && firebase emulators:exec --project demo-votearena --only auth,firestore,functions,storage,hosting \"node --test --test-concurrency=1 tests/e2e/*.test.js\"",
+    "test:e2e": "npm run build:local && firebase emulators:exec --project demo-votearena --only auth,firestore,functions,storage,hosting \"node --test --test-concurrency=1 tests/e2e/*.test.js\"",
     "lint:rules": "firebase emulators:exec --project demo-votearena --only firestore,storage \"echo rules compiled\""
   },
   "devDependencies": {

@@ -2,7 +2,8 @@
 /**
  * Generates public/assets/js/core/config.js from the root .env (see .env.example).
  * Only public, non-secret web configuration is emitted. Without a .env the output targets the
- * local Emulator Suite (project "demo-votearena").
+ * local Emulator Suite (project "demo-votearena"). With --demo the .env is ignored and the output always
+ * targets the emulators, so local commands keep working after .env is filled in for a real project.
  */
 import { writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -12,8 +13,9 @@ import dotenv from 'dotenv';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = path.join(root, '.env');
-const env = existsSync(envFile) ? dotenv.parse(await import('node:fs').then((fs) => fs.readFileSync(envFile))) : {};
-const get = (k, d = '') => (process.env[k] ?? env[k] ?? d).trim();
+const forceDemo = process.argv.includes('--demo');
+const env = !forceDemo && existsSync(envFile) ? dotenv.parse(await import('node:fs').then((fs) => fs.readFileSync(envFile))) : {};
+const get = (k, d = '') => (forceDemo ? d : (process.env[k] ?? env[k] ?? d)).trim();
 
 const projectId = get('VA_FIREBASE_PROJECT_ID', 'demo-votearena') || 'demo-votearena';
 const isDemo = projectId.startsWith('demo-');

@@ -1,7 +1,8 @@
 # Deployment guide
 
 VoteArena deploys to Firebase: Hosting (static site), Cloud Functions v2, Firestore rules/indexes and
-Storage rules. Complete [SETUP.md](SETUP.md) first.
+Storage rules. Complete [SETUP.md](SETUP.md) first. For a first test deployment from Windows, follow
+[DEPLOY_TEST_WINDOWS.md](DEPLOY_TEST_WINDOWS.md).
 
 ## Pre-flight
 

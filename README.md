@@ -108,6 +108,7 @@ backend function specifications and the milestone plan.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — design, schema, permissions, API
 - [docs/SETUP.md](docs/SETUP.md) — Firebase project setup and environment variables
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — deploying rules, indexes, functions and hosting
+- [docs/DEPLOY_TEST_WINDOWS.md](docs/DEPLOY_TEST_WINDOWS.md) — step by step: a test deployment to votearena-5962c from Windows
 - [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) — creating the first Super Administrator, roles, MFA
 - [docs/BACKUP.md](docs/BACKUP.md) — Firestore backups, PITR and restore
 - [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) — production-readiness audit: what was fixed, tested and not yet verified
