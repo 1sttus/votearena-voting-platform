@@ -10,7 +10,7 @@
  *   3. lookupStatus       reference + phone number → sanitised status (never other voters' data)
  */
 const crypto = require('node:crypto');
-const { COLLECTIONS, SUBMISSION_STATUS: SS, CONTESTANT_STATUS } = require('./schema');
+const { COLLECTIONS, SUBMISSION_STATUS: SS, CONTESTANT_STATUS, COMPETITION_STATUS } = require('./schema');
 const v = require('./validation');
 const { isVotingOpen, votingPhase, graceEndsAt, toMillis, HOUR } = require('./time');
 const { generatePaymentReference, normalisePaymentReference } = require('./references');
@@ -170,7 +170,15 @@ async function submitPayment({ db, storage, FieldValue }, { uid, data }) {
     ]);
     const s = sub.data();
     if (s.status !== SS.AWAITING_PAYMENT) throw fail.precondition('Payment details have already been submitted for this reference.');
-    if (Date.now() > graceEndsAt(comp.data())) throw fail.precondition('The payment window for this competition has closed.');
+    const c = comp.exists ? comp.data() : null;
+    // A completed or archived competition can no longer approve payments, so never accept new proof for it.
+    if (!c || [COMPETITION_STATUS.COMPLETED, COMPETITION_STATUS.ARCHIVED].includes(c.status) || Date.now() > graceEndsAt(c)) {
+      throw fail.precondition('The payment window for this competition has closed.');
+    }
+    // Enforce the per-submission deadline here too: the expiry sweep runs periodically, not instantly.
+    if (s.paymentDueBy && Date.now() > toMillis(s.paymentDueBy)) {
+      throw fail.precondition('This payment reference has expired. Please start a new vote to get a fresh reference.');
+    }
     if (lock.exists && lock.get('ownerId') !== input.submissionId) {
       const other = await tx.get(db.collection(COLLECTIONS.VOTING_SUBMISSIONS).doc(lock.get('ownerId')));
       if (other.exists && LIVE_STATUSES.includes(other.get('status'))) {

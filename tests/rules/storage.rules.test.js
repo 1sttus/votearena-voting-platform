@@ -30,6 +30,7 @@ before(async () => {
     await setDoc(doc(db, 'admins/verifier'), { ...base, role: 'VERIFICATION_ADMIN', permissions: VERIFIER, competitionIds: ['c1'] });
     await setDoc(doc(db, 'voting_submissions/s1'), { competitionId: 'c1', voterUid: 'voter1', status: 'AWAITING_PAYMENT' });
     await setDoc(doc(db, 'voting_submissions/s9'), { competitionId: 'c1', voterUid: 'voter1', status: 'APPROVED' });
+    await setDoc(doc(db, 'voting_submissions/s8'), { competitionId: 'c1', voterUid: 'voter1', status: 'PENDING' });
     const st = ctx.storage(BUCKET);
     await uploadBytes(ref(st, 'competitions/c1/branding/banner.png'), PNG, { contentType: 'image/png' });
     await uploadBytes(ref(st, 'receipts/c1/s0/existing.pdf'), PNG, { contentType: 'application/pdf' });
@@ -87,6 +88,8 @@ describe('payment receipts', () => {
     await assertFails(uploadBytes(ref(anon(), 'receipts/c1/s1/r3.pdf'), PNG, { contentType: 'application/pdf' }));
     await assertFails(uploadBytes(ref(voter(), 'receipts/c2/s1/r4.pdf'), PNG, { contentType: 'application/pdf' }));
     await assertFails(uploadBytes(ref(voter(), 'receipts/c1/s9/r5.pdf'), PNG, { contentType: 'application/pdf' }));
+    // Once proof is submitted (PENDING) no further files can be attached to the submission.
+    await assertFails(uploadBytes(ref(voter(), 'receipts/c1/s8/r8.pdf'), PNG, { contentType: 'application/pdf' }));
     await assertFails(uploadBytes(ref(voter(), 'receipts/c1/missing/r6.pdf'), PNG, { contentType: 'application/pdf' }));
     await assertFails(uploadBytes(ref(voter(), 'receipts/c1/s1/r7.zip'), PNG, { contentType: 'application/zip' }));
   });

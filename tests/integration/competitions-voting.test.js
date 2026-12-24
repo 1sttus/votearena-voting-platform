@@ -284,6 +284,25 @@ describe('voting submissions', () => {
     }
   });
 
+  test('payment proof is refused after the reference expires, before the sweep runs', async () => {
+    const r = ok(await call('votingCreateSubmission', body({ voteQuantity: 2 }), voter('voter-late')));
+    await ctx.db.collection('voting_submissions').doc(r.submissionId).update({ paymentDueBy: new Date(Date.now() - 1000) });
+    err(await call('votingSubmitPayment', { submissionId: r.submissionId, bankTransactionReference: 'FT700000001' }, voter('voter-late')), 'FAILED_PRECONDITION', /expired/);
+    assert.equal((await ctx.db.collection('voting_submissions').doc(r.submissionId).get()).get('status'), 'AWAITING_PAYMENT');
+    assert.equal((await ctx.db.collection('unique_keys').doc('bankRef:FT700000001').get()).exists, false, 'no lock is taken');
+  });
+
+  test('payment proof is refused once the competition is completed or archived', async () => {
+    const r = ok(await call('votingCreateSubmission', body({ voteQuantity: 3 }), voter('voter-done')));
+    const compRef = ctx.db.collection('competitions').doc(S.compId);
+    for (const status of ['COMPLETED', 'ARCHIVED']) {
+      await compRef.update({ status });
+      err(await call('votingSubmitPayment', { submissionId: r.submissionId, bankTransactionReference: 'FT700000002' }, voter('voter-done')), 'FAILED_PRECONDITION', /closed/);
+    }
+    await compRef.update({ status: 'ACTIVE' });
+    assert.equal((await ctx.db.collection('voting_submissions').doc(r.submissionId).get()).get('status'), 'AWAITING_PAYMENT');
+  });
+
   test('voting is refused once the deadline passes, even if the stored status is stale', async () => {
     await ctx.db.collection('competitions').doc(S.comp2Id).update({ endDate: new Date(Date.now() - 1000) }); // still ACTIVE
     const kid = (await ctx.db.collection('contestants').where('competitionId', '==', S.comp2Id).limit(1).get()).docs[0].id;

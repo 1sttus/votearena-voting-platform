@@ -21,7 +21,9 @@ Stack: HTML5 · Bootstrap 5 · vanilla ES modules · Lucide icons · Firebase Au
 | 5 | Leaderboards, reports & exports, analytics, notifications, competition closing | Not started |
 | 6 | Security audit, performance, deployment hardening | Not started |
 
-All phases so far are covered by **150 automated tests** (40 unit, 23 rules, 66 integration, 21 browser).
+All phases so far are covered by **153 automated tests** (41 unit, 23 rules, 68 integration, 21 browser).
+A production-readiness audit (December 2026) fixed one critical and four smaller issues; see
+[docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) for what is verified and what still needs a real deployment.
 
 What works today:
 
@@ -108,6 +110,7 @@ backend function specifications and the milestone plan.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — deploying rules, indexes, functions and hosting
 - [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) — creating the first Super Administrator, roles, MFA
 - [docs/BACKUP.md](docs/BACKUP.md) — Firestore backups, PITR and restore
+- [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) — production-readiness audit: what was fixed, tested and not yet verified
 
 ## Security principles
 

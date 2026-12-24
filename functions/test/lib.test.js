@@ -78,3 +78,17 @@ test('global settings merge with secure defaults', () => {
   assert.deepEqual(mergeGlobal({ security: { mfaRequiredRoles: [] } }).security.mfaRequiredRoles, []);
   assert.equal(mergeGlobal({}).bankAccountMode, 'PLATFORM');
 });
+
+test('client IP comes from the right of X-Forwarded-For, so a spoofed left entry is ignored', () => {
+  const { clientIp } = require('../src/lib/requestMeta');
+  const req = (xff, extra = {}) => ({ headers: { 'x-forwarded-for': xff }, ip: '6.6.6.6', ...extra });
+  assert.equal(clientIp(req('1.2.3.4'), 1), '1.2.3.4');
+  assert.equal(clientIp(req('9.9.9.9, 1.2.3.4'), 1), '1.2.3.4', 'client-supplied value on the left is not trusted');
+  assert.equal(clientIp(req('9.9.9.9, 8.8.8.8, 1.2.3.4, 10.0.0.1'), 2), '1.2.3.4', 'one extra trusted proxy');
+  assert.equal(clientIp(req('1.2.3.4'), 3), '1.2.3.4', 'more hops than entries falls back to the leftmost');
+  assert.equal(clientIp({ headers: {}, socket: { remoteAddress: '5.5.5.5' } }, 1), '5.5.5.5');
+  assert.equal(clientIp(null), '');
+  process.env.TRUSTED_PROXY_HOPS = 'abc';
+  assert.equal(require('../src/lib/requestMeta').trustedHops(), 1);
+  delete process.env.TRUSTED_PROXY_HOPS;
+});

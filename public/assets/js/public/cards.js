@@ -27,9 +27,9 @@ export function contestantCard(k, { competitionSlug, canVote, showCompetition = 
       ${showCompetition ? raw(html`<div class="small text-muted text-truncate">${k.competitionTitle}</div>`) : ''}
       ${k.category ? raw(html`<div class="small text-muted">${k.category}</div>`) : ''}
       ${typeof k.voteTotal === 'number' ? raw(html`<div class="small fw-bold text-success"><i data-lucide="badge-check"></i> ${number(k.voteTotal)} votes</div>`) : ''}
-      <div class="mt-auto pt-2 d-flex gap-2">
+      <div class="mt-auto pt-2 d-flex flex-wrap gap-2">
         ${canVote ? raw(html`<a class="btn btn-primary btn-sm flex-grow-1" href="/vote?competition=${k.competitionId}&contestant=${k.contestantId}"><i data-lucide="vote"></i>Vote</a>`) : ''}
-        <a class="btn btn-soft btn-sm ${canVote ? '' : 'flex-grow-1'}" href="${profile}">Profile</a>
+        <a class="btn btn-soft btn-sm flex-grow-1" href="${profile}">Profile</a>
       </div>
     </div></article></div>`;
 }

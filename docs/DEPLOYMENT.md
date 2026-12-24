@@ -14,6 +14,23 @@ npm run test:e2e    # browser tests
 Check that `.env` and `functions/.env` are filled in for the target project and that neither is
 committed (`git status` must not list them).
 
+On Windows PowerShell, type `npm.cmd` and `firebase.cmd` instead of `npm` and `firebase` if scripts are
+blocked, or use Command Prompt.
+
+### Production checklist
+
+- [ ] Blaze plan; Firestore and Storage created in the same region as `FUNCTIONS_REGION`.
+- [ ] Authentication: Email/Password and Anonymous enabled; Identity Platform upgrade with TOTP MFA
+      enabled ([SETUP.md](SETUP.md)).
+- [ ] `functions/.env`: a long random `HASH_SALT`, `ENFORCE_APP_CHECK=true`, the real `ADMIN_LOGIN_URL`,
+      `TRUSTED_PROXY_HOPS=1` unless you add a load balancer.
+- [ ] `.env`: all `VA_FIREBASE_*` values including `VA_FIREBASE_STORAGE_BUCKET` and
+      `VA_APP_CHECK_SITE_KEY` (the build refuses to run without the required ones).
+- [ ] App Check registered for the web app with reCAPTCHA Enterprise.
+- [ ] A platform bank account created and selected in Settings before publishing any competition.
+- [ ] Backups scheduled ([BACKUP.md](BACKUP.md)).
+- [ ] After deploying, the per-IP rate limit verified (below).
+
 ## Deploy
 
 ```bash
@@ -35,6 +52,36 @@ Deploy rules **before** functions and hosting so new code never runs against old
    again.
 3. In **App Check → APIs**, review metrics, then enforce for Firestore, Storage and Authentication.
 4. Configure backups — see [BACKUP.md](BACKUP.md).
+
+## Verify the per-IP rate limit
+
+Public callables are limited per session and per client IP. The IP is read from the `X-Forwarded-For`
+header counting `TRUSTED_PROXY_HOPS` entries from the right, because Google's front end appends the
+address it saw to whatever the client sent. This was verified with unit tests only; confirm it once on a
+staging project (App Check enforcement temporarily off, `ENFORCE_APP_CHECK=false`), for example in Git
+Bash or a Linux/macOS shell:
+
+```bash
+KEY=<web API key>; PROJECT=<project id>; REGION=europe-west1
+TOKEN=$(curl -s "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$KEY" \
+  -H 'Content-Type: application/json' -d '{"returnSecureToken":true}' | sed -E 's/.*"idToken": *"([^"]+)".*/\1/')
+for i in 1 2 3 4 5; do
+  curl -s "https://$REGION-$PROJECT.cloudfunctions.net/votingLookupStatus" \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -H "X-Forwarded-For: 203.0.113.$i" -d '{"data":{"reference":"VA-AAAA-AAAA","phone":"08030000000"}}'; echo
+done
+```
+
+Then open Firestore → `rate_limits` and filter `action == vote-lookup:ip`.
+
+- **Pass:** one new document with `count` 5 (the spoofed addresses were ignored).
+- **Fail, five documents with `count` 1:** the spoofed value is being used, so the front end is not
+  appending as expected. Do not go live; investigate before relying on the per-IP limit.
+- Repeat the loop from a second network (e.g. a phone hotspot). It must create a **separate** document.
+  If it increments the same one, every visitor shares one bucket (too many hops, or a proxy in front):
+  lower `TRUSTED_PROXY_HOPS` or remove the proxy.
+
+Turn `ENFORCE_APP_CHECK` back on afterwards, redeploy functions and delete the test anonymous user.
 
 ## Custom domain
 

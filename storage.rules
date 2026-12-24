@@ -63,13 +63,14 @@ service firebase.storage {
       }
       allow read: if canIn('submissions.read', competitionId);
       // One upload, never overwritten, only by the voter session that owns the submission, only
-      // while it is still awaiting payment confirmation, and only into the matching competition path.
+      // while it is still awaiting payment (the browser uploads before submitting proof; once the
+      // proof is submitted the receipt is fixed), and only into the matching competition path.
       allow create: if request.auth != null
                     && resource == null
                     && firestore.exists(/databases/(default)/documents/voting_submissions/$(submissionId))
                     && submission().voterUid == request.auth.uid
                     && submission().competitionId == competitionId
-                    && submission().status in ['AWAITING_PAYMENT', 'PENDING']
+                    && submission().status == 'AWAITING_PAYMENT'
                     && isReceipt()
                     && safeName(fileName, 'jpg|jpeg|png|webp|pdf');
       allow update, delete: if false;

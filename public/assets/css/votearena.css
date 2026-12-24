@@ -287,3 +287,14 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .h6, .va-display { letter-spacing: 
 .va-filter-pills .btn.active { background: var(--va-navy-900); color: #fff; border-color: var(--va-navy-900); }
 /* .navbar zeroes horizontal padding, which would cancel the .container gutter on small screens. */
 .va-public-nav .navbar.container { padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5); padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5); }
+
+/* Responsive fixes (production-readiness audit) */
+/* Bootstrap 5 has no min-width utility; flex children that truncate text need it to shrink. */
+.min-w-0 { min-width: 0 !important; }
+/* Absolutely positioned content inside a horizontally scrolling table (e.g. .visually-hidden labels)
+   must be contained by the scroller, otherwise it widens the whole page on small screens. */
+.table-responsive { position: relative; }
+/* The 3rem g-5 gutter is wider than the phone container padding and causes sideways scrolling. */
+@media (max-width: 575.98px) {
+  .row.g-5 { --bs-gutter-x: 1.5rem; --bs-gutter-y: 2rem; }
+}
